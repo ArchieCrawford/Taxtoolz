@@ -1,0 +1,31 @@
+{
+  "tax_year": 2024,
+  "hsa": {
+    "self_only_limit": 4150,
+    "family_limit": 8300,
+    "catch_up_55_plus": 1000
+  },
+  "ira": {
+    "contribution_limit": 7000,
+    "catch_up_50_plus": 1000
+  },
+  "retirement": {
+    "employee_elective_deferral_401k_403b_tsp": 23000,
+    "catch_up_50_plus": 7500,
+    "defined_contribution_415c_limit": 69000
+  },
+  "mileage_rates": {
+    "business_cents_per_mile": 67.0,
+    "medical_cents_per_mile": 21.0,
+    "moving_cents_per_mile_active_military": 21.0,
+    "charitable_cents_per_mile": 14.0
+  },
+  "sources": {
+    "hsa_rev_proc_2023_23": "https://www.irs.gov/pub/irs-drop/rp-23-23.pdf",
+    "notice_2023_75": "https://www.irs.gov/pub/irs-drop/n-23-75.pdf",
+    "notice_2024_08": "https://www.irs.gov/pub/irs-drop/n-24-08.pdf",
+    "pub_502": "https://www.irs.gov/pub/irs-pdf/p502.pdf",
+    "pub_936": "https://www.irs.gov/pub/irs-pdf/p936.pdf",
+    "pub_969": "https://www.irs.gov/publications/p969"
+  }
+}

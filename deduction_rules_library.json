@@ -1,0 +1,803 @@
+{
+  "version": "3.0",
+  "last_updated": "2025-11-02",
+  "description": "Comprehensive deduction library with JSON-logic rules for automated tax calculations",
+  "deductions": {
+    "standard_deduction": {
+      "id": "standard_deduction",
+      "name": "Standard Deduction",
+      "category": "standard",
+      "tax_year": 2025,
+      "description": "Standard deduction amount based on filing status, age, and blindness",
+      "eligibility_logic": true,
+      "formula": {
+        "+": [
+          {"var": "base_standard_deduction"},
+          {"*": [
+            {"+": [
+              {"var": "taxpayer_age_65_or_older"}, 
+              {"var": "spouse_age_65_or_older"}, 
+              {"var": "taxpayer_blind"}, 
+              {"var": "spouse_blind"}
+            ]},
+            {"var": "additional_deduction_amount"}
+          ]}
+        ]
+      },
+      "citation": "IRC Section 63(c); IRS Publication 501",
+      "version": 1
+    },
+    "medical_expenses": {
+      "id": "medical_expenses",
+      "name": "Medical and Dental Expenses",
+      "category": "itemized",
+      "tax_year": 2025,
+      "description": "Medical and dental expenses exceeding 7.5% of AGI",
+      "eligibility_logic": {
+        "and": [
+          {"var": "itemizing"},
+          {">": [{"var": "medical_expenses"}, 0]},
+          {">": [
+            {"var": "medical_expenses"}, 
+            {"*": [{"var": "agi"}, 0.075]}
+          ]}
+        ]
+      },
+      "formula": {
+        "max": [
+          0,
+          {"-": [
+            {"var": "medical_expenses"},
+            {"*": [{"var": "agi"}, 0.075]}
+          ]}
+        ]
+      },
+      "limitations": [
+        "Only amounts exceeding 7.5% of AGI are deductible",
+        "Must itemize deductions",
+        "Expenses must be unreimbursed"
+      ],
+      "examples": [
+        "Doctor and dentist visits",
+        "Prescription medications",
+        "Medical equipment and supplies",
+        "Health insurance premiums (if not pre-tax)",
+        "Long-term care insurance premiums (with limits)"
+      ],
+      "citation": "IRC Section 213; IRS Publication 502; Schedule A Line 4",
+      "version": 1
+    },
+    "state_local_taxes": {
+      "id": "state_local_taxes", 
+      "name": "State and Local Taxes (SALT)",
+      "category": "itemized",
+      "tax_year": 2025,
+      "description": "State and local income, sales, and property taxes (capped at $10,000)",
+      "eligibility_logic": {
+        "and": [
+          {"var": "itemizing"},
+          {">": [
+            {"+": [
+              {"var": "state_income_tax"},
+              {"var": "local_income_tax"}, 
+              {"var": "property_tax"},
+              {"var": "sales_tax"}
+            ]}, 
+            0
+          ]}
+        ]
+      },
+      "formula": {
+        "min": [
+          10000,
+          {"+": [
+            {"max": [
+              {"+": [{"var": "state_income_tax"}, {"var": "local_income_tax"}]},
+              {"var": "sales_tax"}
+            ]},
+            {"var": "property_tax"}
+          ]}
+        ]
+      },
+      "limitations": [
+        "Combined cap of $10,000 ($5,000 if married filing separately)",
+        "Choose either income tax OR sales tax, not both",
+        "Property tax is always included in addition to income/sales tax choice"
+      ],
+      "examples": [
+        "State income tax withheld",
+        "Local income tax",
+        "Real estate property taxes",
+        "Personal property taxes on vehicles",
+        "State and local sales taxes (if elected)"
+      ],
+      "citation": "IRC Section 164; Tax Cuts and Jobs Act; Schedule A Line 5",
+      "version": 1
+    },
+    "mortgage_interest": {
+      "id": "mortgage_interest",
+      "name": "Home Mortgage Interest",
+      "category": "itemized",
+      "tax_year": 2025,
+      "description": "Interest on home acquisition debt and home equity loans",
+      "eligibility_logic": {
+        "and": [
+          {"var": "itemizing"},
+          {">": [{"var": "mortgage_interest"}, 0]},
+          {"<=": [{"var": "mortgage_balance"}, 750000]}
+        ]
+      },
+      "formula": {"var": "mortgage_interest"},
+      "limitations": [
+        "Acquisition debt limit: $750,000 ($375,000 if MFS)",
+        "Home equity debt: $100,000 limit, funds must be used to improve home",
+        "Applies to mortgages taken after 12/15/2017"
+      ],
+      "examples": [
+        "Mortgage interest on main home",
+        "Mortgage interest on second home", 
+        "Points paid on home purchase",
+        "Mortgage insurance premiums",
+        "Home equity loan interest (if used for home improvements)"
+      ],
+      "citation": "IRC Section 163(h); IRS Publication 936; Schedule A Line 8",
+      "version": 1
+    },
+    "charitable_contributions": {
+      "id": "charitable_contributions",
+      "name": "Charitable Contributions",
+      "category": "itemized", 
+      "tax_year": 2025,
+      "description": "Cash and property donations to qualified organizations",
+      "eligibility_logic": {
+        "and": [
+          {"var": "itemizing"},
+          {">": [
+            {"+": [{"var": "charitable_cash"}, {"var": "charitable_property"}]}, 
+            0
+          ]}
+        ]
+      },
+      "formula": {
+        "+": [
+          {"min": [
+            {"var": "charitable_cash"}, 
+            {"*": [{"var": "agi"}, 0.60]}
+          ]},
+          {"min": [
+            {"var": "charitable_property"},
+            {"*": [{"var": "agi"}, 0.30]}
+          ]}
+        ]
+      },
+      "limitations": [
+        "Cash contributions: 60% of AGI limit",
+        "Capital gain property: 30% of AGI limit", 
+        "Ordinary income property: 50% of AGI limit",
+        "Excess can be carried forward 5 years"
+      ],
+      "examples": [
+        "Cash donations to churches and charities",
+        "Property donations (clothing, household items)",
+        "Out-of-pocket expenses for volunteer work",
+        "Mileage for charitable driving (14¢/mile)"
+      ],
+      "citation": "IRC Section 170; IRS Publication 526; Schedule A Line 11",
+      "version": 1
+    },
+    "casualty_theft_losses": {
+      "id": "casualty_theft_losses",
+      "name": "Casualty and Theft Losses",
+      "category": "itemized",
+      "tax_year": 2025, 
+      "description": "Losses from federally declared disasters",
+      "eligibility_logic": {
+        "and": [
+          {"var": "itemizing"},
+          {"var": "federal_disaster_loss"},
+          {">": [{"var": "casualty_loss_amount"}, 0]}
+        ]
+      },
+      "formula": {
+        "max": [
+          0,
+          {"-": [
+            {"var": "casualty_loss_amount"},
+            {"+": [
+              100,
+              {"*": [{"var": "agi"}, 0.10]}
+            ]}
+          ]}
+        ]
+      },
+      "limitations": [
+        "Must be from federally declared disaster area",
+        "Loss must exceed $100 plus 10% of AGI",
+        "Amount is reduced by insurance reimbursements"
+      ],
+      "examples": [
+        "Hurricane damage",
+        "Wildfire losses",
+        "Flood damage",
+        "Earthquake damage"
+      ],
+      "citation": "IRC Section 165(c)(3); IRS Publication 547; Schedule A Line 15",
+      "version": 1
+    },
+    "educator_expenses": {
+      "id": "educator_expenses", 
+      "name": "Educator Expenses",
+      "category": "above_the_line",
+      "tax_year": 2025,
+      "description": "Qualified expenses for K-12 educators",
+      "eligibility_logic": {
+        "and": [
+          {"var": "is_educator"},
+          {">": [{"var": "educator_expenses"}, 0]}
+        ]
+      },
+      "formula": {
+        "min": [
+          300,
+          {"var": "educator_expenses"}
+        ]
+      },
+      "limitations": [
+        "Maximum $300 per educator ($600 if married filing jointly and both are educators)",
+        "Must work at least 900 hours in K-12 school",
+        "Expenses must be unreimbursed"
+      ],
+      "examples": [
+        "Books and supplies for classroom",
+        "Equipment for teaching",
+        "Professional development courses",
+        "Software for educational use"
+      ],
+      "citation": "IRC Section 62(a)(2)(D); Form 1040 Schedule 1 Line 11",
+      "version": 1
+    },
+    "student_loan_interest": {
+      "id": "student_loan_interest",
+      "name": "Student Loan Interest Deduction", 
+      "category": "above_the_line",
+      "tax_year": 2025,
+      "description": "Interest paid on qualified student loans",
+      "eligibility_logic": {
+        "and": [
+          {">": [{"var": "student_loan_interest"}, 0]},
+          {"<": [{"var": "agi"}, 
+            {"if": [
+              {"==": [{"var": "filing_status"}, "married_filing_jointly"]}, 
+              175000, 
+              85000
+            ]}
+          ]}
+        ]
+      },
+      "formula": {
+        "if": [
+          {"<": [{"var": "agi"}, 
+            {"if": [
+              {"==": [{"var": "filing_status"}, "married_filing_jointly"]}, 
+              145000, 
+              70000
+            ]}
+          ]},
+          {"min": [2500, {"var": "student_loan_interest"}]},
+          {"*": [
+            {"min": [2500, {"var": "student_loan_interest"}]},
+            {"-": [1, 
+              {"/": [
+                {"-": [{"var": "agi"}, 
+                  {"if": [
+                    {"==": [{"var": "filing_status"}, "married_filing_jointly"]}, 
+                    145000, 
+                    70000
+                  ]}
+                ]},
+                30000
+              ]}
+            ]}
+          ]}
+        ]
+      },
+      "limitations": [
+        "Maximum $2,500 per year",
+        "Phases out: Single $70K-$85K, MFJ $145K-$175K",
+        "Cannot be claimed if married filing separately",
+        "Loan must be for qualified education expenses"
+      ],
+      "examples": [
+        "Interest on federal student loans",
+        "Interest on private student loans",
+        "Interest on parent PLUS loans"
+      ],
+      "citation": "IRC Section 221; Form 1040 Schedule 1 Line 12", 
+      "version": 1
+    },
+    "home_office_expenses": {
+      "id": "home_office_expenses",
+      "name": "Home Office Deduction",
+      "category": "business",
+      "tax_year": 2025,
+      "description": "Business use of home for self-employed individuals",
+      "eligibility_logic": {
+        "and": [
+          {"var": "is_self_employed"},
+          {"var": "has_home_office"},
+          {">": [{"var": "home_office_square_feet"}, 0]}
+        ]
+      },
+      "formula": {
+        "if": [
+          {"var": "use_simplified_method"},
+          {"min": [
+            1500,
+            {"*": [{"var": "home_office_square_feet"}, 5]}
+          ]},
+          {"var": "actual_home_office_expenses"}
+        ]
+      },
+      "limitations": [
+        "Must be used regularly and exclusively for business",
+        "Simplified method: $5/sq ft, max 300 sq ft ($1,500)",
+        "Actual method: percentage of total home expenses",
+        "Cannot exceed business income"
+      ],
+      "examples": [
+        "Rent or mortgage interest (business portion)",
+        "Utilities (business portion)",
+        "Insurance (business portion)",
+        "Repairs and maintenance"
+      ],
+      "citation": "IRC Section 280A; Form 8829; IRS Publication 587",
+      "version": 1
+    },
+    "business_meals": {
+      "id": "business_meals",
+      "name": "Business Meals",
+      "category": "business",
+      "tax_year": 2025,
+      "description": "Meals with business associates or while traveling for business",
+      "eligibility_logic": {
+        "and": [
+          {"or": [{"var": "is_self_employed"}, {"var": "is_business_owner"}]},
+          {">": [{"var": "business_meal_expenses"}, 0]}
+        ]
+      },
+      "formula": {
+        "*": [{"var": "business_meal_expenses"}, 0.50]
+      },
+      "limitations": [
+        "Generally 50% deductible",
+        "Must have business purpose",
+        "Cannot be lavish or extravagant",
+        "Business meals at restaurants: 100% deductible through 2022, 50% after"
+      ],
+      "examples": [
+        "Meals with clients or customers",
+        "Meals while traveling for business",
+        "Office holiday parties",
+        "Employee appreciation events"
+      ],
+      "citation": "IRC Section 274(n); IRS Publication 463",
+      "version": 1
+    },
+    "business_vehicle_expenses": {
+      "id": "business_vehicle_expenses",
+      "name": "Business Vehicle Expenses",
+      "category": "business",
+      "tax_year": 2025,
+      "description": "Vehicle expenses for business use (mileage or actual expenses)",
+      "eligibility_logic": {
+        "and": [
+          {"var": "is_self_employed"},
+          {">": [{"var": "business_miles"}, 0]}
+        ]
+      },
+      "formula": {
+        "if": [
+          {"var": "use_standard_mileage"},
+          {"*": [{"var": "business_miles"}, 0.70]},
+          {"*": [
+            {"var": "total_vehicle_expenses"},
+            {"/": [{"var": "business_miles"}, {"var": "total_miles"}]}
+          ]}
+        ]
+      },
+      "limitations": [
+        "Choose either standard mileage OR actual expenses, not both",
+        "Standard mileage rate: 70¢ per mile (2025)",
+        "Must maintain detailed mileage logs",
+        "Commuting to regular workplace not deductible"
+      ],
+      "examples": [
+        "Travel to client meetings",
+        "Business deliveries",
+        "Travel between business locations",
+        "Trips to bank, suppliers, etc."
+      ],
+      "citation": "IRC Section 162; IRS Publication 463; Notice 2025-XX",
+      "version": 1
+    },
+    "business_supplies": {
+      "id": "business_supplies",
+      "name": "Business Supplies and Equipment",
+      "category": "business",
+      "tax_year": 2025,
+      "description": "Supplies, equipment, and materials used in business",
+      "eligibility_logic": {
+        "and": [
+          {"var": "is_self_employed"},
+          {">": [{"var": "business_supplies_cost"}, 0]}
+        ]
+      },
+      "formula": {"var": "business_supplies_cost"},
+      "limitations": [
+        "Must be ordinary and necessary for business",
+        "Equipment over $2,500 may need to be depreciated",
+        "Personal use portion not deductible"
+      ],
+      "examples": [
+        "Office supplies (paper, pens, etc.)",
+        "Computer software",
+        "Tools and equipment under $2,500",
+        "Materials for products/services"
+      ],
+      "citation": "IRC Section 162; IRS Publication 535",
+      "version": 1
+    },
+    "business_travel": {
+      "id": "business_travel",
+      "name": "Business Travel Expenses",
+      "category": "business",
+      "tax_year": 2025,
+      "description": "Travel expenses when away from home overnight for business",
+      "eligibility_logic": {
+        "and": [
+          {"var": "is_self_employed"},
+          {">": [{"var": "business_travel_expenses"}, 0]}
+        ]
+      },
+      "formula": {"var": "business_travel_expenses"},
+      "limitations": [
+        "Must be away from home overnight",
+        "Travel must be primarily for business",
+        "Lavish or extravagant expenses not allowed",
+        "Personal portion of mixed trips not deductible"
+      ],
+      "examples": [
+        "Airfare and transportation",
+        "Hotels and lodging",
+        "Rental cars",
+        "Business conference fees"
+      ],
+      "citation": "IRC Section 162; IRS Publication 463",
+      "version": 1
+    },
+    "business_phone_internet": {
+      "id": "business_phone_internet",
+      "name": "Business Phone and Internet",
+      "category": "business",
+      "tax_year": 2025,
+      "description": "Phone and internet expenses used for business",
+      "eligibility_logic": {
+        "and": [
+          {"var": "is_self_employed"},
+          {">": [{"var": "business_phone_internet"}, 0]}
+        ]
+      },
+      "formula": {"var": "business_phone_internet"},
+      "limitations": [
+        "Only business portion deductible",
+        "First phone line in home generally not deductible",
+        "Must separate business from personal use"
+      ],
+      "examples": [
+        "Business cell phone service",
+        "Dedicated business internet",
+        "Business phone equipment",
+        "Conference calling services"
+      ],
+      "citation": "IRC Section 162; IRS Publication 535",
+      "version": 1
+    },
+    "business_professional_services": {
+      "id": "business_professional_services", 
+      "name": "Professional Services",
+      "category": "business",
+      "tax_year": 2025,
+      "description": "Legal, accounting, and other professional services for business",
+      "eligibility_logic": {
+        "and": [
+          {"var": "is_self_employed"},
+          {">": [{"var": "professional_services_cost"}, 0]}
+        ]
+      },
+      "formula": {"var": "professional_services_cost"},
+      "limitations": [
+        "Must be ordinary and necessary for business",
+        "Personal legal/accounting fees not deductible"
+      ],
+      "examples": [
+        "Business tax preparation",
+        "Legal fees for contracts",
+        "Bookkeeping services",
+        "Business consulting"
+      ],
+      "citation": "IRC Section 162; IRS Publication 535",
+      "version": 1
+    },
+    "business_insurance": {
+      "id": "business_insurance",
+      "name": "Business Insurance",
+      "category": "business", 
+      "tax_year": 2025,
+      "description": "Insurance premiums for business protection",
+      "eligibility_logic": {
+        "and": [
+          {"var": "is_self_employed"},
+          {">": [{"var": "business_insurance_premiums"}, 0]}
+        ]
+      },
+      "formula": {"var": "business_insurance_premiums"},
+      "limitations": [
+        "Must protect against business risks",
+        "Personal insurance not deductible"
+      ],
+      "examples": [
+        "General liability insurance",
+        "Professional liability insurance", 
+        "Business property insurance",
+        "Workers' compensation (if required)"
+      ],
+      "citation": "IRC Section 162; IRS Publication 535",
+      "version": 1
+    },
+    "child_tax_credit": {
+      "id": "child_tax_credit",
+      "name": "Child Tax Credit",
+      "category": "credits",
+      "tax_year": 2025,
+      "description": "Tax credit for qualifying children under age 17",
+      "eligibility_logic": {
+        "and": [
+          {">": [{"var": "qualifying_children"}, 0]},
+          {"<": [{"var": "agi"}, 
+            {"if": [
+              {"==": [{"var": "filing_status"}, "married_filing_jointly"]}, 
+              400000, 
+              200000
+            ]}
+          ]}
+        ]
+      },
+      "formula": {
+        "max": [
+          0,
+          {"-": [
+            {"*": [{"var": "qualifying_children"}, 2000]},
+            {"*": [
+              {"max": [
+                0,
+                {"/": [
+                  {"-": [
+                    {"var": "agi"},
+                    {"if": [
+                      {"==": [{"var": "filing_status"}, "married_filing_jointly"]}, 
+                      400000, 
+                      200000
+                    ]}
+                  ]},
+                  1000
+                ]}
+              ]},
+              50
+            ]}
+          ]}
+        ]
+      },
+      "limitations": [
+        "$2,000 per qualifying child under 17",
+        "Phases out: Single $200K, MFJ $400K",
+        "Child must be U.S. citizen or resident",
+        "Must have valid SSN"
+      ],
+      "examples": [
+        "Biological children under 17",
+        "Adopted children under 17",
+        "Stepchildren under 17",
+        "Foster children (if placed by authorized agency)"
+      ],
+      "citation": "IRC Section 24; Form 8812",
+      "version": 1
+    },
+    "earned_income_tax_credit": {
+      "id": "earned_income_tax_credit",
+      "name": "Earned Income Tax Credit (EITC)",
+      "category": "credits",
+      "tax_year": 2025,
+      "description": "Refundable credit for low to moderate income working individuals and families",
+      "eligibility_logic": {
+        "and": [
+          {">": [{"var": "earned_income"}, 0]},
+          {"<": [{"var": "agi"}, 
+            {"if": [
+              {"==": [{"var": "qualifying_children"}, 0]}, 18380,
+              {"if": [
+                {"==": [{"var": "qualifying_children"}, 1]}, 48440,
+                {"if": [
+                  {"==": [{"var": "qualifying_children"}, 2]}, 54884,
+                  59478
+                ]}
+              ]}
+            ]}
+          ]},
+          {"<": [{"var": "investment_income"}, 11600]}
+        ]
+      },
+      "formula": {
+        "if": [
+          {"==": [{"var": "qualifying_children"}, 0]},
+          {"min": [600, {"*": [{"var": "earned_income"}, 0.0765]}]},
+          {"if": [
+            {"==": [{"var": "qualifying_children"}, 1]},
+            {"min": [4213, {"*": [{"var": "earned_income"}, 0.34]}]},
+            {"if": [
+              {"==": [{"var": "qualifying_children"}, 2]},
+              {"min": [6960, {"*": [{"var": "earned_income"}, 0.40]}]},
+              {"min": [7830, {"*": [{"var": "earned_income"}, 0.45]}]}
+            ]}
+          ]}
+        ]
+      },
+      "limitations": [
+        "Must have earned income from work",
+        "Investment income must be under $11,600",
+        "Income limits vary by number of children",
+        "Cannot be married filing separately if married"
+      ],
+      "examples": [
+        "Wages from employment",
+        "Self-employment income",
+        "Tips and other compensation"
+      ],
+      "citation": "IRC Section 32; IRS Publication 596",
+      "version": 1
+    },
+    "american_opportunity_credit": {
+      "id": "american_opportunity_credit",
+      "name": "American Opportunity Tax Credit",
+      "category": "credits",
+      "tax_year": 2025,
+      "description": "Credit for qualified education expenses for first 4 years of post-secondary education",
+      "eligibility_logic": {
+        "and": [
+          {">": [{"var": "qualified_education_expenses"}, 0]},
+          {"<=": [{"var": "academic_years_completed"}, 4]},
+          {"<": [{"var": "agi"},
+            {"if": [
+              {"==": [{"var": "filing_status"}, "married_filing_jointly"]}, 
+              180000, 
+              90000
+            ]}
+          ]}
+        ]
+      },
+      "formula": {
+        "if": [
+          {"<": [{"var": "agi"},
+            {"if": [
+              {"==": [{"var": "filing_status"}, "married_filing_jointly"]}, 
+              160000, 
+              80000
+            ]}
+          ]},
+          {"+": [
+            {"min": [2000, {"var": "qualified_education_expenses"}]},
+            {"*": [0.25, {"max": [0, {"-": [{"min": [4000, {"var": "qualified_education_expenses"}]}, 2000]}]}]}
+          ]},
+          {"*": [
+            {"+": [
+              {"min": [2000, {"var": "qualified_education_expenses"}]},
+              {"*": [0.25, {"max": [0, {"-": [{"min": [4000, {"var": "qualified_education_expenses"}]}, 2000]}]}]}
+            ]},
+            {"-": [1, 
+              {"/": [
+                {"-": [{"var": "agi"}, 
+                  {"if": [
+                    {"==": [{"var": "filing_status"}, "married_filing_jointly"]}, 
+                    160000, 
+                    80000
+                  ]}
+                ]},
+                20000
+              ]}
+            ]}
+          ]}
+        ]
+      },
+      "limitations": [
+        "Maximum $2,500 per student per year",
+        "First 4 years of post-secondary education only",
+        "Student must be enrolled at least half-time",
+        "Phases out: Single $80K-$90K, MFJ $160K-$180K"
+      ],
+      "examples": [
+        "Tuition and required fees",
+        "Required course materials",
+        "Required books and supplies"
+      ],
+      "citation": "IRC Section 25A; Form 8863",
+      "version": 1
+    },
+    "lifetime_learning_credit": {
+      "id": "lifetime_learning_credit", 
+      "name": "Lifetime Learning Credit",
+      "category": "credits",
+      "tax_year": 2025,
+      "description": "Credit for qualified education expenses for any level of post-secondary education",
+      "eligibility_logic": {
+        "and": [
+          {">": [{"var": "qualified_education_expenses"}, 0]},
+          {"!": [{"var": "claiming_american_opportunity"}]},
+          {"<": [{"var": "agi"},
+            {"if": [
+              {"==": [{"var": "filing_status"}, "married_filing_jointly"]}, 
+              180000, 
+              90000
+            ]}
+          ]}
+        ]
+      },
+      "formula": {
+        "if": [
+          {"<": [{"var": "agi"},
+            {"if": [
+              {"==": [{"var": "filing_status"}, "married_filing_jointly"]}, 
+              160000, 
+              80000
+            ]}
+          ]},
+          {"*": [0.20, {"min": [10000, {"var": "qualified_education_expenses"}]}]},
+          {"*": [
+            {"*": [0.20, {"min": [10000, {"var": "qualified_education_expenses"}]}]},
+            {"-": [1, 
+              {"/": [
+                {"-": [{"var": "agi"}, 
+                  {"if": [
+                    {"==": [{"var": "filing_status"}, "married_filing_jointly"]}, 
+                    160000, 
+                    80000
+                  ]}
+                ]},
+                20000
+              ]}
+            ]}
+          ]}
+        ]
+      },
+      "limitations": [
+        "Maximum $2,000 per tax return (not per student)",
+        "Cannot claim both AOC and LLC for same student",
+        "20% of qualified expenses up to $10,000",
+        "Phases out: Single $80K-$90K, MFJ $160K-$180K"
+      ],
+      "examples": [
+        "Graduate school tuition",
+        "Professional development courses",
+        "Continuing education classes",
+        "Skills training programs"
+      ],
+      "citation": "IRC Section 25A; Form 8863",
+      "version": 1
+    }
+  },
+  "rule_categories": {
+    "standard": "Standard deduction - alternative to itemizing",
+    "itemized": "Itemized deductions on Schedule A",
+    "above_the_line": "Adjustments to income on Schedule 1",
+    "business": "Business deductions for self-employed",
+    "credits": "Tax credits (dollar-for-dollar reduction)"
+  }
+}

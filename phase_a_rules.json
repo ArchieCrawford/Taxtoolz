@@ -1,0 +1,692 @@
+[
+  {
+    "id": "eitc_core",
+    "category": "credits",
+    "description": "Earned Income Tax Credit with AGI and earned income phaseouts by filing status and children.",
+    "inputs": ["filing_status", "agi", "earned_income", "qualifying_children", "investment_income"],
+    "outputs": ["eitc_amount", "eitc_eligible"],
+    "references": ["IRC §32", "Publication 596", "Schedule EIC", "Form 1040 Instructions"],
+    "logic": {
+      "if": [
+        { "and": [
+          { "<=": [{ "var": "investment_income" }, 11000] },
+          { ">=": [{ "var": "earned_income" }, 1] },
+          { "<=": [{ "var": "qualifying_children" }, 3] }
+        ] },
+        {
+          "if": [
+            { "==": [{ "var": "qualifying_children" }, 0] },
+            {
+              "if": [
+                { "and": [
+                  { "in": [{ "var": "filing_status" }, ["single", "head_of_household", "qualifying_surviving_spouse"]] },
+                  { ">=": [{ "var": "agi" }, 9800] },
+                  { "<=": [{ "var": "agi" }, 17640] }
+                ] },
+                { "min": [600, { "mul": [{ "var": "earned_income" }, 0.0765] }] },
+                { "if": [
+                  { "and": [
+                    { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+                    { ">=": [{ "var": "agi" }, 15800] },
+                    { "<=": [{ "var": "agi" }, 23640] }
+                  ] },
+                  { "min": [600, { "mul": [{ "var": "earned_income" }, 0.0765] }] },
+                  0
+                ] }
+              ]
+            },
+            {
+              "if": [
+                { "==": [{ "var": "qualifying_children" }, 1] },
+                {
+                  "if": [
+                    { "<=": [{ "var": "agi" }, 43492] },
+                    { "min": [4213, { "mul": [{ "var": "earned_income" }, 0.34] }] },
+                    0
+                  ]
+                },
+                {
+                  "if": [
+                    { "==": [{ "var": "qualifying_children" }, 2] },
+                    {
+                      "if": [
+                        { "<=": [{ "var": "agi" }, 49399] },
+                        { "min": [6960, { "mul": [{ "var": "earned_income" }, 0.40] }] },
+                        0
+                      ]
+                    },
+                    {
+                      "if": [
+                        { ">=": [{ "var": "qualifying_children" }, 3] },
+                        {
+                          "if": [
+                            { "<=": [{ "var": "agi" }, 53057] },
+                            { "min": [7830, { "mul": [{ "var": "earned_income" }, 0.45] }] },
+                            0
+                          ]
+                        },
+                        0
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        0
+      ]
+    }
+  },
+
+  {
+    "id": "dependent_care_credit",
+    "category": "credits", 
+    "description": "Child and Dependent Care Credit (Form 2441) with AGI-based percentage and expense limits.",
+    "inputs": ["filing_status", "agi", "care_expenses", "qualifying_dependents", "earned_income_spouse"],
+    "outputs": ["care_credit_amount", "expense_limit_applied"],
+    "references": ["IRC §21", "Publication 503", "Form 2441", "Publication 972"],
+    "logic": {
+      "if": [
+        { ">": [{ "var": "qualifying_dependents" }, 0] },
+        {
+          "merge": [
+            {
+              "expense_limit_applied": {
+                "min": [
+                  { "var": "care_expenses" },
+                  { "if": [
+                    { "==": [{ "var": "qualifying_dependents" }, 1] },
+                    3000,
+                    6000
+                  ] },
+                  { "if": [
+                    { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+                    { "min": [{ "var": "earned_income" }, { "var": "earned_income_spouse" }] },
+                    { "var": "earned_income" }
+                  ] }
+                ]
+              }
+            },
+            {
+              "care_credit_amount": {
+                "mul": [
+                  {
+                    "min": [
+                      { "var": "care_expenses" },
+                      { "if": [
+                        { "==": [{ "var": "qualifying_dependents" }, 1] },
+                        3000,
+                        6000
+                      ] }
+                    ]
+                  },
+                  {
+                    "if": [
+                      { "<=": [{ "var": "agi" }, 15000] },
+                      0.35,
+                      { "if": [
+                        { "<=": [{ "var": "agi" }, 17000] },
+                        0.34,
+                        { "if": [
+                          { "<=": [{ "var": "agi" }, 43000] },
+                          { "sub": [0.35, { "mul": [{ "div": [{ "sub": [{ "var": "agi" }, 15000] }, 2000] }, 0.01] }] },
+                          0.20
+                        ] }
+                      ] }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        { "merge": [
+          { "care_credit_amount": 0 },
+          { "expense_limit_applied": 0 }
+        ] }
+      ]
+    }
+  },
+
+  {
+    "id": "savers_credit",
+    "category": "credits",
+    "description": "Retirement Savings Contributions Credit (Form 8880) for traditional/Roth IRA and employer plan contributions.",
+    "inputs": ["filing_status", "agi", "retirement_contributions", "student_status"],
+    "outputs": ["savers_credit_amount", "credit_rate_applied"],
+    "references": ["IRC §25B", "Form 8880", "Publication 590-A"],
+    "logic": {
+      "if": [
+        { "and": [
+          { ">": [{ "var": "retirement_contributions" }, 0] },
+          { "!=": [{ "var": "student_status" }, "full_time"] }
+        ] },
+        {
+          "merge": [
+            {
+              "credit_rate_applied": {
+                "if": [
+                  { "<=": [
+                    { "var": "agi" },
+                    { "if": [
+                      { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+                      44000,
+                      { "if": [
+                        { "==": [{ "var": "filing_status" }, "head_of_household"] },
+                        33000,
+                        22000
+                      ] }
+                    ] }
+                  ] },
+                  0.50,
+                  { "if": [
+                    { "<=": [
+                      { "var": "agi" },
+                      { "if": [
+                        { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+                        48000,
+                        { "if": [
+                          { "==": [{ "var": "filing_status" }, "head_of_household"] },
+                          36000,
+                          24000
+                        ] }
+                      ] }
+                    ] },
+                    0.20,
+                    { "if": [
+                      { "<=": [
+                        { "var": "agi" },
+                        { "if": [
+                          { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+                          74000,
+                          { "if": [
+                            { "==": [{ "var": "filing_status" }, "head_of_household"] },
+                            55500,
+                            37000
+                          ] }
+                        ] }
+                      ] },
+                      0.10,
+                      0
+                    ] }
+                  ] }
+                ]
+              }
+            },
+            {
+              "savers_credit_amount": {
+                "mul": [
+                  { "min": [{ "var": "retirement_contributions" }, 2000] },
+                  {
+                    "if": [
+                      { "<=": [
+                        { "var": "agi" },
+                        { "if": [
+                          { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+                          44000,
+                          { "if": [
+                            { "==": [{ "var": "filing_status" }, "head_of_household"] },
+                            33000,
+                            22000
+                          ] }
+                        ] }
+                      ] },
+                      0.50,
+                      { "if": [
+                        { "<=": [
+                          { "var": "agi" },
+                          { "if": [
+                            { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+                            48000,
+                            { "if": [
+                              { "==": [{ "var": "filing_status" }, "head_of_household"] },
+                              36000,
+                              24000
+                            ] }
+                          ] }
+                        ] },
+                        0.20,
+                        { "if": [
+                          { "<=": [
+                            { "var": "agi" },
+                            { "if": [
+                              { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+                              74000,
+                              { "if": [
+                                { "==": [{ "var": "filing_status" }, "head_of_household"] },
+                                55500,
+                                37000
+                              ] }
+                            ] }
+                          ] },
+                          0.10,
+                          0
+                        ] }
+                      ] }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        { "merge": [
+          { "savers_credit_amount": 0 },
+          { "credit_rate_applied": 0 }
+        ] }
+      ]
+    }
+  },
+
+  {
+    "id": "hsa_deduction",
+    "category": "above_line",
+    "description": "Health Savings Account deduction with contribution limits and catch-up provisions.",
+    "inputs": ["filing_status", "age", "hsa_contributions", "coverage_type", "employer_contributions"],
+    "outputs": ["hsa_deduction_amount", "contribution_limit", "excess_contribution"],
+    "references": ["IRC §223", "Form 8889", "Publication 969"],
+    "logic": {
+      "if": [
+        { ">": [{ "var": "hsa_contributions" }, 0] },
+        {
+          "merge": [
+            {
+              "contribution_limit": {
+                "add": [
+                  { "if": [
+                    { "==": [{ "var": "coverage_type" }, "family"] },
+                    8550,
+                    4300
+                  ] },
+                  { "if": [
+                    { ">=": [{ "var": "age" }, 55] },
+                    1000,
+                    0
+                  ] }
+                ]
+              }
+            },
+            {
+              "hsa_deduction_amount": {
+                "min": [
+                  { "sub": [{ "var": "hsa_contributions" }, { "var": "employer_contributions" }] },
+                  {
+                    "add": [
+                      { "if": [
+                        { "==": [{ "var": "coverage_type" }, "family"] },
+                        8550,
+                        4300
+                      ] },
+                      { "if": [
+                        { ">=": [{ "var": "age" }, 55] },
+                        1000,
+                        0
+                      ] }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "excess_contribution": {
+                "max": [
+                  0,
+                  { "sub": [
+                    { "var": "hsa_contributions" },
+                    {
+                      "add": [
+                        { "if": [
+                          { "==": [{ "var": "coverage_type" }, "family"] },
+                          8550,
+                          4300
+                        ] },
+                        { "if": [
+                          { ">=": [{ "var": "age" }, 55] },
+                          1000,
+                          0
+                        ] }
+                      ]
+                    }
+                  ] }
+                ]
+              }
+            }
+          ]
+        },
+        { "merge": [
+          { "hsa_deduction_amount": 0 },
+          { "contribution_limit": 0 },
+          { "excess_contribution": 0 }
+        ] }
+      ]
+    }
+  },
+
+  {
+    "id": "ira_deduction",
+    "category": "above_line", 
+    "description": "Traditional IRA deduction with AGI phaseouts and active participant limitations.",
+    "inputs": ["filing_status", "agi", "ira_contributions", "age", "active_participant", "spouse_active_participant"],
+    "outputs": ["ira_deduction_amount", "phaseout_applied", "contribution_limit"],
+    "references": ["IRC §219", "Publication 590-A", "Form 1040 Schedule 1"],
+    "logic": {
+      "if": [
+        { "and": [
+          { ">": [{ "var": "ira_contributions" }, 0] },
+          { "<": [{ "var": "age" }, 70.5] }
+        ] },
+        {
+          "merge": [
+            {
+              "contribution_limit": {
+                "add": [
+                  7000,
+                  { "if": [
+                    { ">=": [{ "var": "age" }, 50] },
+                    1000,
+                    0
+                  ] }
+                ]
+              }
+            },
+            {
+              "ira_deduction_amount": {
+                "if": [
+                  { "==": [{ "var": "active_participant" }, false] },
+                  { "min": [
+                    { "var": "ira_contributions" },
+                    { "add": [
+                      7000,
+                      { "if": [{ ">=": [{ "var": "age" }, 50] }, 1000, 0] }
+                    ] }
+                  ] },
+                  {
+                    "if": [
+                      { "<=": [
+                        { "var": "agi" },
+                        { "if": [
+                          { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+                          116000,
+                          { "if": [
+                            { "==": [{ "var": "filing_status" }, "married_filing_separately"] },
+                            0,
+                            73000
+                          ] }
+                        ] }
+                      ] },
+                      { "min": [
+                        { "var": "ira_contributions" },
+                        { "add": [7000, { "if": [{ ">=": [{ "var": "age" }, 50] }, 1000, 0] }] }
+                      ] },
+                      { "if": [
+                        { "<=": [
+                          { "var": "agi" },
+                          { "if": [
+                            { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+                            136000,
+                            { "if": [
+                              { "==": [{ "var": "filing_status" }, "married_filing_separately"] },
+                              10000,
+                              83000
+                            ] }
+                          ] }
+                        ] },
+                        { "mul": [
+                          { "min": [
+                            { "var": "ira_contributions" },
+                            { "add": [7000, { "if": [{ ">=": [{ "var": "age" }, 50] }, 1000, 0] }] }
+                          ] },
+                          { "sub": [
+                            1,
+                            { "div": [
+                              { "sub": [
+                                { "var": "agi" },
+                                { "if": [
+                                  { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+                                  116000,
+                                  73000
+                                ] }
+                              ] },
+                              { "if": [
+                                { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+                                20000,
+                                10000
+                              ] }
+                            ] }
+                          ] }
+                        ] },
+                        0
+                      ] }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "phaseout_applied": {
+                "if": [
+                  { "and": [
+                    { "==": [{ "var": "active_participant" }, true] },
+                    { ">": [
+                      { "var": "agi" },
+                      { "if": [
+                        { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+                        116000,
+                        73000
+                      ] }
+                    ] }
+                  ] },
+                  true,
+                  false
+                ]
+              }
+            }
+          ]
+        },
+        { "merge": [
+          { "ira_deduction_amount": 0 },
+          { "phaseout_applied": false },
+          { "contribution_limit": 0 }
+        ] }
+      ]
+    }
+  },
+
+  {
+    "id": "se_health_insurance",
+    "category": "above_line",
+    "description": "Self-employed health insurance deduction limited by net self-employment income.",
+    "inputs": ["is_self_employed", "health_insurance_premiums", "net_se_income", "other_health_coverage"],
+    "outputs": ["se_health_deduction", "income_limitation_applied"],
+    "references": ["IRC §162(l)", "Publication 535", "Form 1040 Schedule 1"],
+    "logic": {
+      "if": [
+        { "and": [
+          { "==": [{ "var": "is_self_employed" }, true] },
+          { ">": [{ "var": "health_insurance_premiums" }, 0] },
+          { ">": [{ "var": "net_se_income" }, 0] },
+          { "!=": [{ "var": "other_health_coverage" }, true] }
+        ] },
+        {
+          "merge": [
+            {
+              "se_health_deduction": {
+                "min": [
+                  { "var": "health_insurance_premiums" },
+                  { "var": "net_se_income" }
+                ]
+              }
+            },
+            {
+              "income_limitation_applied": {
+                "if": [
+                  { "<": [{ "var": "net_se_income" }, { "var": "health_insurance_premiums" }] },
+                  true,
+                  false
+                ]
+              }
+            }
+          ]
+        },
+        { "merge": [
+          { "se_health_deduction": 0 },
+          { "income_limitation_applied": false }
+        ] }
+      ]
+    }
+  },
+
+  {
+    "id": "residential_energy_credit",
+    "category": "credits",
+    "description": "Residential Clean Energy Credit (Form 5695) for solar, geothermal, and other qualifying systems.",
+    "inputs": ["solar_expenses", "geothermal_expenses", "wind_expenses", "fuel_cell_expenses", "battery_expenses"],
+    "outputs": ["energy_credit_amount", "credit_breakdown"],
+    "references": ["IRC §25D", "Form 5695", "Publication 17"],
+    "logic": {
+      "if": [
+        { ">": [
+          { "add": [
+            { "var": "solar_expenses" },
+            { "var": "geothermal_expenses" },
+            { "var": "wind_expenses" },
+            { "var": "fuel_cell_expenses" },
+            { "var": "battery_expenses" }
+          ] },
+          0
+        ] },
+        {
+          "merge": [
+            {
+              "energy_credit_amount": {
+                "mul": [
+                  { "add": [
+                    { "var": "solar_expenses" },
+                    { "var": "geothermal_expenses" },
+                    { "var": "wind_expenses" },
+                    { "var": "fuel_cell_expenses" },
+                    { "var": "battery_expenses" }
+                  ] },
+                  0.30
+                ]
+              }
+            },
+            {
+              "credit_breakdown": {
+                "merge": [
+                  { "solar_credit": { "mul": [{ "var": "solar_expenses" }, 0.30] } },
+                  { "geothermal_credit": { "mul": [{ "var": "geothermal_expenses" }, 0.30] } },
+                  { "wind_credit": { "mul": [{ "var": "wind_expenses" }, 0.30] } },
+                  { "fuel_cell_credit": { "mul": [{ "var": "fuel_cell_expenses" }, 0.30] } },
+                  { "battery_credit": { "mul": [{ "var": "battery_expenses" }, 0.30] } }
+                ]
+              }
+            }
+          ]
+        },
+        { "merge": [
+          { "energy_credit_amount": 0 },
+          { "credit_breakdown": {} }
+        ] }
+      ]
+    }
+  },
+
+  {
+    "id": "additional_medicare_tax",
+    "category": "taxes",
+    "description": "Additional Medicare Tax (0.9%) on wages and self-employment income above thresholds.",
+    "inputs": ["filing_status", "wages", "se_income", "medicare_withholding"],
+    "outputs": ["additional_medicare_tax", "threshold_exceeded", "tax_owed_or_refund"],
+    "references": ["IRC §3101(b)(2)", "Form 8959", "Publication 15"],
+    "logic": {
+      "if": [
+        { ">": [
+          { "add": [{ "var": "wages" }, { "var": "se_income" }] },
+          { "if": [
+            { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+            250000,
+            { "if": [
+              { "==": [{ "var": "filing_status" }, "married_filing_separately"] },
+              125000,
+              200000
+            ] }
+          ] }
+        ] },
+        {
+          "merge": [
+            {
+              "threshold_exceeded": {
+                "sub": [
+                  { "add": [{ "var": "wages" }, { "var": "se_income" }] },
+                  { "if": [
+                    { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+                    250000,
+                    { "if": [
+                      { "==": [{ "var": "filing_status" }, "married_filing_separately"] },
+                      125000,
+                      200000
+                    ] }
+                  ] }
+                ]
+              }
+            },
+            {
+              "additional_medicare_tax": {
+                "mul": [
+                  {
+                    "sub": [
+                      { "add": [{ "var": "wages" }, { "var": "se_income" }] },
+                      { "if": [
+                        { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+                        250000,
+                        { "if": [
+                          { "==": [{ "var": "filing_status" }, "married_filing_separately"] },
+                          125000,
+                          200000
+                        ] }
+                      ] }
+                    ]
+                  },
+                  0.009
+                ]
+              }
+            },
+            {
+              "tax_owed_or_refund": {
+                "sub": [
+                  {
+                    "mul": [
+                      {
+                        "sub": [
+                          { "add": [{ "var": "wages" }, { "var": "se_income" }] },
+                          { "if": [
+                            { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+                            250000,
+                            { "if": [
+                              { "==": [{ "var": "filing_status" }, "married_filing_separately"] },
+                              125000,
+                              200000
+                            ] }
+                          ] }
+                        ]
+                      },
+                      0.009
+                    ]
+                  },
+                  { "var": "medicare_withholding" }
+                ]
+              }
+            }
+          ]
+        },
+        { "merge": [
+          { "additional_medicare_tax": 0 },
+          { "threshold_exceeded": 0 },
+          { "tax_owed_or_refund": 0 }
+        ] }
+      ]
+    }
+  }
+]

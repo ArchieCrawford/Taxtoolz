@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tax Calculator — Pro Drop‑In (with W‑2 upload, Save/Load, Crypto, References)</title>
+  
+  <!-- PDF.js and OCR Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
+  
+  <style>
+    :root{
+      --bg:#0b0f14; --panel:#111823; --panel-2:#0f1722;
+      --accent:#6ee7ff; --accent-2:#a78bfa; --text:#e5eef7; --muted:#9bb0c3;
+      --radius:14px; --shadow:0 6px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.03);
+    }
+    html,body{height:100%} body{margin:0;background:
+      radial-gradient(1200px 800px at 120% -10%, rgba(103,232,249,.08), transparent 60%),
+      radial-gradient(1400px 900px at -10% 120%, rgba(167,139,250,.08), transparent 55%), var(--bg);
+      color:var(--text); font:14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell;
+    }
+    .app-wrap{max-width:1200px;margin:32px auto 64px;padding:0 16px;}
+    .app-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;}
+    .title{font-size:24px;font-weight:700;letter-spacing:.2px;display:flex;gap:10px;align-items:center;}
+    .badge{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;
+      background:linear-gradient(135deg, rgba(110,231,255,.18), rgba(167,139,250,.18));
+      color:var(--accent);border:1px solid rgba(110,231,255,.35);}
+    .constant-bar{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;}
+    .constant-pill{background:var(--panel); border:1px solid #1d2632; border-radius:999px; padding:6px 10px; box-shadow:var(--shadow);}
+
+    .app-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px;}
+    .app-tab-btn{appearance:none;border:1px solid #1d2632;outline:none;
+      background:linear-gradient(180deg, var(--panel), var(--panel-2));
+      color:var(--text);padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600;letter-spacing:.2px;box-shadow:var(--shadow);transition:.2s;
+    }
+    .app-tab-btn[aria-selected="true"]{border-color: rgba(110,231,255,.45);
+      box-shadow:0 10px 24px rgba(110,231,255,.12), inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .app-tabpanels{margin-top:8px}.app-tabpanel{display:none}.app-tabpanel.active{display:block}
+
+    .grid{display:grid;gap:14px;grid-template-columns:repeat(12,1fr)} .col-6{grid-column:span 6} .col-12{grid-column:span 12}
+    @media (max-width:920px){.col-6{grid-column:span 12}}
+    .card{background:linear-gradient(180deg, var(--panel), var(--panel-2)); border:1px solid #1d2632; border-radius:var(--radius); box-shadow:var(--shadow); padding:16px;}
+    .card h3{margin:0 0 10px;font-size:16px}.subtle{color:var(--muted);font-size:12px}
+    .field{display:grid;grid-template-columns:1fr 160px;align-items:center;gap:10px}.field+.field{margin-top:10px}
+    .field input[type="number"], .field input[type="text"], .field select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #253140;background:#0c141e;color:var(--text);outline:none}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border-radius:10px;border:1px solid #223044;background:#0f1823;color:var(--text);font-weight:600;cursor:pointer;box-shadow:var(--shadow)}
+    .btn.primary{background:linear-gradient(135deg, rgba(110,231,255,.13), rgba(167,139,250,.13));border-color:rgba(110,231,255,.35);color:#a8f3ff}
+    .btn-row{display:flex;gap:10px;flex-wrap:wrap}
+    .kpis{display:flex;gap:12px;flex-wrap:wrap}.kpi{flex:1 1 200px;min-width:200px;background:linear-gradient(180deg, var(--panel), var(--panel-2));border:1px solid #1d2632;border-radius:14px;padding:14px;box-shadow:var(--shadow)}.kpi .label{color:var(--muted);font-size:12px}.kpi .value{font-size:22px;font-weight:800;letter-spacing:.3px}
+    .forms-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .form-preview{background:#0b131d;border:1px dashed #274057;border-radius:12px;padding:16px}
+    .empty{color:var(--muted);padding:16px;border:1px dashed #2a3a4d;border-radius:12px;background:#0b131d}
+    table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:8px 10px;border-bottom:1px solid #223044;text-align:left} th{color:#b8c9db}
+    code{background:#0b131d;border:1px solid #223044;padding:2px 6px;border-radius:6px;color:#9ad7ff}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2a3a4d;background:#0c141e;color:#bcd3e8;font-size:12px}
+    
+    /* PDF Processing Status Styles */
+    .pdf-processing{background:linear-gradient(135deg, #1a2332, #0f1722);border:1px solid #2a3a4d;border-radius:10px;padding:15px;margin:10px 0;animation:pulse 2s infinite}
+    .pdf-success{background:linear-gradient(135deg, #00b894, #00a085);color:white;border-radius:10px;padding:15px;margin:10px 0}
+    .pdf-warning{background:linear-gradient(135deg, #fdcb6e, #e17055);color:#2d3436;border-radius:10px;padding:15px;margin:10px 0}
+    .pdf-error{background:linear-gradient(135deg, #d63031, #b2190e);color:white;border-radius:10px;padding:15px;margin:10px 0}
+    @keyframes pulse{0%{opacity:1}50%{opacity:0.7}100%{opacity:1}}
+  </style>
+</head>
+<body>
+  <div class="app-wrap" id="app">
+    <div class="app-header">
+      <div class="title">Tax Calculator <span class="badge">Pro • Fixed Version</span></div>
+      <div class="constant-bar" id="constantBar"></div>
+    </div>
+
+    <div class="app-tabs" role="tablist" aria-label="Calculator Tabs">
+      <button class="app-tab-btn" role="tab" id="tab-data" aria-selected="true" aria-controls="panel-data">Data & Files</button>
+      <button class="app-tab-btn" role="tab" id="tab-simple" aria-selected="false" aria-controls="panel-simple">Simple</button>
+      <button class="app-tab-btn" role="tab" id="tab-business" aria-selected="false" aria-controls="panel-business">Business</button>
+      <button class="app-tab-btn" role="tab" id="tab-investment" aria-selected="false" aria-controls="panel-investment">Investments</button>
+      <button class="app-tab-btn" role="tab" id="tab-forms" aria-selected="false" aria-controls="panel-forms">Forms & Reports</button>
+    </div>
+
+    <div class="app-tabpanels">
+      <!-- DATA & FILES -->
+      <section class="app-tabpanel active" role="tabpanel" id="panel-data" aria-labelledby="tab-data">
+        <div class="grid">
+          <div class="col-6">
+            <div class="card">
+              <h3>W‑2 Upload / Manage</h3>
+              <p class="subtle">Upload CSV, JSON, or PDF W‑2 files. CSV headers: <code>employer,wages,federal_withholding,social_security,medicare</code>. PDF files will be automatically processed using OCR.</p>
+              <div class="btn-row" style="margin-bottom:10px">
+                <input id="w2_file" type="file" accept=".csv,.json" style="display:none">
+                <input id="w2_pdf_file" type="file" accept=".pdf" style="display:none">
+                <button class="btn" id="btn-w2-upload">Upload W‑2 CSV/JSON</button>
+                <button class="btn primary" id="btn-w2-pdf">📄 Upload PDF W‑2</button>
+                <button class="btn" id="btn-w2-add">Add W‑2 Manually</button>
+                <button class="btn" id="btn-w2-clear">Clear W‑2s</button>
+              </div>
+              <div id="w2_table_wrap" class="empty">No W‑2s loaded.</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="card">
+              <h3>Save / Load</h3>
+              <p class="subtle">Save your current inputs and W‑2s to a JSON file, or load a file you saved earlier.</p>
+              <div class="btn-row">
+                <button class="btn primary" id="btn-save-file">Save to File</button>
+                <input id="load_file" type="file" accept=".json" style="display:none">
+                <button class="btn" id="btn-load-file">Load from File</button>
+                <button class="btn" id="btn-save-local">Save to Browser</button>
+                <button class="btn" id="btn-load-local">Load from Browser</button>
+                <button class="btn" id="btn-clear-local">Clear Browser Save</button>
+              </div>
+              <p id="save_status" class="subtle" style="margin-top:10px"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SIMPLE -->
+      <section class="app-tabpanel" role="tabpanel" id="panel-simple" aria-labelledby="tab-simple">
+        <div class="grid">
+          <div class="col-6">
+            <div class="card">
+              <h3>Filing Profile</h3>
+              <div class="field">
+                <label for="tax_year">Tax Year</label>
+                <select id="tax_year">
+                  <option value="2024">2024</option>
+                  <option value="2025" selected>2025</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="filing_status">Filing Status</label>
+                <select id="filing_status">
+                  <option value="single">Single</option>
+                  <option value="married_joint">Married Filing Jointly</option>
+                  <option value="married_separate">Married Filing Separately</option>
+                  <option value="head">Head of Household</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="dependents">Dependents (Count)</label>
+                <input id="dependents" type="number" min="0" step="1" value="0">
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Income</h3>
+              <div class="field">
+                <label for="w2_wages">W‑2 Wages (auto‑adds from uploads)</label>
+                <input id="w2_wages" type="number" min="0" step="0.01" value="0">
+              </div>
+              <div class="field">
+                <label for="other_income">Other Income</label>
+                <input id="other_income" type="number" min="0" step="0.01" value="0">
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6">
+            <div class="card">
+              <h3>Adjustments — Retirement & Health</h3>
+              <div class="field">
+                <label for="ira_contributions">Traditional IRA Contributions</label>
+                <input id="ira_contributions" type="number" min="0" step="0.01" value="0">
+              </div>
+              <div class="field">
+                <label for="hsa_contributions">HSA Contributions</label>
+                <input id="hsa_contributions" type="number" min="0" step="0.01" value="0">
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Deductions</h3>
+              <div class="field">
+                <label for="itemized_deductions">Itemized Deductions (Sched A)</label>
+                <input id="itemized_deductions" type="number" min="0" step="0.01" value="0">
+              </div>
+              <div class="field">
+                <label for="child_tax_credit">Child Tax Credit (total)</label>
+                <input id="child_tax_credit" type="number" min="0" step="0.01" value="0">
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <div class="card">
+              <div class="btn-row">
+                <button class="btn primary" id="btn-calc">Calculate</button>
+                <button class="btn" id="btn-reset">Reset</button>
+              </div>
+              <div class="kpis" style="margin-top:12px">
+                <div class="kpi"><div class="label">Adjusted Gross Income (AGI)</div><div class="value" id="kpi-agi">$0</div></div>
+                <div class="kpi"><div class="label">Taxable Income</div><div class="value" id="kpi-taxable">$0</div></div>
+                <div class="kpi"><div class="label">Estimated Federal Tax</div><div class="value" id="kpi-tax">$0</div></div>
+                <div class="kpi"><div class="label">Refund / Balance Due</div><div class="value" id="kpi-refund">$0</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BUSINESS -->
+      <section class="app-tabpanel" role="tabpanel" id="panel-business" aria-labelledby="tab-business">
+        <div class="grid">
+          <div class="col-6">
+            <div class="card">
+              <h3>Schedule C — Income & Expenses</h3>
+              <div class="field"><label for="sched_c_income">Business Gross Income</label><input id="sched_c_income" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="sched_c_expenses">Deductible Expenses</label><input id="sched_c_expenses" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="business_miles">Business Miles</label><input id="business_miles" type="number" min="0" step="1" value="0"></div>
+              <p class="subtle">Mileage uses a single source-of-truth rate constant.</p>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="card">
+              <h3>QBI (199A) — Quick Estimate</h3>
+              <div class="field"><label for="is_sstb">Specified Service?</label><select id="is_sstb"><option value="no" selected>No</option><option value="yes">Yes</option></select></div>
+              <div class="field"><label for="qbi_wages">W‑2 Wages Paid</label><input id="qbi_wages" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="qbi_property">UBIA of Property</label><input id="qbi_property" type="number" min="0" step="0.01" value="0"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- INVESTMENT (with crypto) -->
+      <section class="app-tabpanel" role="tabpanel" id="panel-investment" aria-labelledby="tab-investment">
+        <div class="grid">
+          <div class="col-6">
+            <div class="card">
+              <h3>Capital Gains (incl. Crypto)</h3>
+              <div class="field"><label for="ltcg">Long‑Term Gains</label><input id="ltcg" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="stcg">Short‑Term Gains</label><input id="stcg" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="crypto_ltcg">Crypto LTCG</label><input id="crypto_ltcg" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="crypto_stcg">Crypto STCG</label><input id="crypto_stcg" type="number" min="0" step="0.01" value="0"></div>
+              <p class="subtle">Upload aggregator CSV later; for now enter totals. Short‑term taxed as ordinary income; long‑term uses LTCG rates.</p>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="card">
+              <h3>Crypto Ordinary Income</h3>
+              <div class="field"><label for="crypto_staking">Staking/Yield Income</label><input id="crypto_staking" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="crypto_airdrops">Airdrops</label><input id="crypto_airdrops" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="crypto_mining">Mining Income</label><input id="crypto_mining" type="number" min="0" step="0.01" value="0"></div>
+              <p class="subtle">These are generally ordinary income at FMV when received.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FORMS & REPORTS -->
+      <section class="app-tabpanel" role="tabpanel" id="panel-forms" aria-labelledby="tab-forms">
+        <div class="card">
+          <h3>Forms & Reports</h3>
+          <div class="forms-toolbar">
+            <button class="btn" data-form="f1040">Form 1040</button>
+            <button class="btn" data-form="schedule-a">Schedule A</button>
+            <button class="btn" data-form="schedule-c">Schedule C</button>
+            <button class="btn" data-form="schedule-d">Schedule D</button>
+            <button class="btn" data-form="form-8960">Form 8960 (NIIT)</button>
+            <span class="pill">Advanced</span>
+            <button class="btn primary" data-form="schedule-e">Schedule E</button>
+            <button class="btn primary" data-form="form-1116">Form 1116</button>
+            <button class="btn primary" data-form="form-2555">Form 2555</button>
+            <button class="btn primary" data-form="form-8839">Form 8839</button>
+            <button class="btn primary" data-form="form-5695">Form 5695</button>
+            <button class="btn primary" data-form="form-8936">Form 8936</button>
+            <button class="btn primary" data-form="schedule-f">Schedule F</button>
+            <button class="btn primary" data-form="form-8962">Form 8962</button>
+            <button class="btn primary" data-form="form-8889">Form 8889</button>
+            <span class="pill">Reports</span>
+            <button class="btn" data-form="deduction-rationale">Deduction Rationale + References</button>
+          </div>
+          <div id="formsOutput" class="empty">Run a calculation first, then choose a form or report.</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // ======= Constants =======
+    const CONSTANTS = {
+      STD_MILEAGE_RATE_2024: 0.67,
+      STD_MILEAGE_RATE_2025: 0.70,
+      get STD_MILEAGE_RATE(){
+        const y = Number(document.getElementById('tax_year')?.value || 2025);
+        return y === 2024 ? this.STD_MILEAGE_RATE_2024 : this.STD_MILEAGE_RATE_2025;
+      },
+      STD_DED: {
+        2024: { single:14600, married_joint:29200, married_separate:14600, head:21900 },
+        2025: { single:15000, married_joint:30000, married_separate:15000, head:22500 }
+      }
+    };
+
+    const el = (id)=>document.getElementById(id);
+    const money = (n)=>Number.isFinite(n) ? n.toLocaleString(undefined, {style:'currency', currency:'USD'}) : '-';
+    const num = (v)=>{ const n = typeof v==='number'? v : parseFloat((v||'').toString().replace(/,/g,'')); return Number.isFinite(n)? n : 0; };
+
+    // UI
+    (function setupTabs(){
+      const tabs = Array.from(document.querySelectorAll('.app-tab-btn'));
+      const panels = { 'tab-data':'panel-data','tab-simple':'panel-simple','tab-business':'panel-business','tab-investment':'panel-investment','tab-forms':'panel-forms' };
+      tabs.forEach(btn=> btn.addEventListener('click', ()=>{
+        tabs.forEach(b=>b.setAttribute('aria-selected','false'));
+        btn.setAttribute('aria-selected','true');
+        Object.values(panels).forEach(id=>document.getElementById(id).classList.remove('active'));
+        document.getElementById(panels[btn.id]).classList.add('active');
+      }));
+    })();
+
+    function renderConstants(){
+      const bar = el('constantBar');
+      const y = el('tax_year')?.value || '2025';
+      bar.innerHTML = [
+        `<span class="constant-pill">Year: <strong>${y}</strong></span>`,
+        `<span class="constant-pill">Std. Mileage Rate: <strong>${CONSTANTS.STD_MILEAGE_RATE.toFixed(2)}</strong></span>`
+      ].join('');
+    }
+
+    // ===== W-2 state & helpers =====
+    let W2S = []; // {employer,wages,withheld,ss,medi}
+    const state = { W2_withholding:0 };
+
+    function w2Table(){
+      if(!W2S.length) return '<div class="empty">No W‑2s loaded.</div>';
+      const rows = W2S.map((w,i)=>`<tr><td>${i+1}</td><td>${w.employer||'-'}</td><td>${money(w.wages)}</td><td>${money(w.withheld)}</td><td>${money(w.ss)}</td><td>${money(w.medi)}</td><td><button class="btn" data-del="${i}">Remove</button></td></tr>`).join('');
+      return `<table><thead><tr><th>#</th><th>Employer</th><th>Wages</th><th>Fed WH</th><th>SS</th><th>Medicare</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+    
+    function refreshW2(){
+      const wrap = el('w2_table_wrap');
+      wrap.innerHTML = w2Table();
+      wrap.querySelectorAll('[data-del]').forEach(btn=> btn.addEventListener('click', ()=>{ W2S.splice(Number(btn.getAttribute('data-del')),1); refreshW2(); mergeW2IntoInputs(); }));
+      mergeW2IntoInputs();
+    }
+    
+    function mergeW2IntoInputs(){
+      const totalWages = W2S.reduce((a,b)=>a + num(b.wages), 0);
+      const totalWH = W2S.reduce((a,b)=>a + num(b.withheld), 0);
+      el('w2_wages').value = totalWages.toFixed(2);
+      state.W2_withholding = totalWH;
+    }
+
+    // ===== Save/Load =====
+    function collectInputs(){
+      return {
+        year: el('tax_year')? Number(el('tax_year').value):2025,
+        filing: el('filing_status')?.value || 'single',
+        deps: num(el('dependents')?.value),
+        w2_wages: num(el('w2_wages')?.value),
+        other_income: num(el('other_income')?.value),
+        ira: num(el('ira_contributions')?.value),
+        hsa: num(el('hsa_contributions')?.value),
+        itemized: num(el('itemized_deductions')?.value),
+        ctc: num(el('child_tax_credit')?.value),
+        sched_c_income: num(el('sched_c_income')?.value),
+        sched_c_expenses: num(el('sched_c_expenses')?.value),
+        business_miles: num(el('business_miles')?.value),
+        ltcg: num(el('ltcg')?.value), 
+        stcg: num(el('stcg')?.value),
+        crypto_ltcg: num(el('crypto_ltcg')?.value), 
+        crypto_stcg: num(el('crypto_stcg')?.value),
+        crypto_staking: num(el('crypto_staking')?.value), 
+        crypto_airdrops: num(el('crypto_airdrops')?.value), 
+        crypto_mining: num(el('crypto_mining')?.value),
+        W2S,
+      };
+    }
+    
+    function applyInputs(d){
+      const set = (id,v)=>{ const e=el(id); if(e) e.value = (typeof v==='number'? v : (v||0)).toString(); };
+      if(d.year) set('tax_year', d.year);
+      if(d.filing) { const e=el('filing_status'); if(e) e.value = d.filing; }
+      set('dependents', d.deps);
+      set('w2_wages', d.w2_wages); set('other_income', d.other_income);
+      set('ira_contributions', d.ira); set('hsa_contributions', d.hsa);
+      set('itemized_deductions', d.itemized); set('child_tax_credit', d.ctc);
+      set('sched_c_income', d.sched_c_income); set('sched_c_expenses', d.sched_c_expenses); set('business_miles', d.business_miles);
+      set('ltcg', d.ltcg); set('stcg', d.stcg);
+      set('crypto_ltcg', d.crypto_ltcg); set('crypto_stcg', d.crypto_stcg);
+      set('crypto_staking', d.crypto_staking); set('crypto_airdrops', d.crypto_airdrops); set('crypto_mining', d.crypto_mining);
+      W2S = Array.isArray(d.W2S)? d.W2S : [];
+      refreshW2();
+      renderConstants();
+    }
+    
+    function download(filename, text){ 
+      const a = document.createElement('a'); 
+      a.href = URL.createObjectURL(new Blob([text],{type:'application/json'})); 
+      a.download = filename; 
+      a.click(); 
+      setTimeout(()=>URL.revokeObjectURL(a.href), 5000); 
+    }
+
+    // ===== Calculation =====
+    function getResults(){
+      const d = collectInputs();
+      const mileageDeduction = d.business_miles * CONSTANTS.STD_MILEAGE_RATE;
+      const schedCNet = Math.max(0, d.sched_c_income - d.sched_c_expenses - mileageDeduction);
+      const capGains = (d.ltcg + d.stcg) + (d.crypto_ltcg + d.crypto_stcg);
+      const cryptoOrdinary = d.crypto_staking + d.crypto_airdrops + d.crypto_mining;
+      const grossIncome = d.w2_wages + d.other_income + schedCNet + cryptoOrdinary + capGains;
+      const adjustments = d.ira + d.hsa;
+      const agi = Math.max(0, grossIncome - adjustments);
+      const stdDed = CONSTANTS.STD_DED[d.year]?.[d.filing] ?? 15000;
+      const useItemized = d.itemized > stdDed;
+      const deduction = useItemized ? d.itemized : stdDed;
+      const taxableIncome = Math.max(0, agi - deduction);
+
+      function roughTax(income){
+        const brackets = [ [11000,.10],[44725,.12],[95375,.22],[182100,.24],[231250,.32],[578125,.35],[Infinity,.37] ];
+        let tax=0, prev=0; 
+        for(const [limit,rate] of brackets){ 
+          const amt=Math.min(income,limit)-prev; 
+          if(amt>0){tax+=amt*rate; prev=limit;} 
+          if(income<=limit) break; 
+        } 
+        return Math.max(0,tax);
+      }
+      
+      const estTax = roughTax(taxableIncome);
+      const afterCredits = Math.max(0, estTax - d.ctc);
+      const refund = (state.W2_withholding||0) - afterCredits;
+
+      return { ...d, mileageDeduction, schedCNet, capGains, cryptoOrdinary, grossIncome, agi, stdDed, useItemized, deduction, taxableIncome, estTax, taxAfterCredits: afterCredits, refund };
+    }
+    
+    function updateKpis(r){ 
+      el('kpi-agi').textContent=money(r.agi); 
+      el('kpi-taxable').textContent=money(r.taxableIncome); 
+      el('kpi-tax').textContent=money(r.taxAfterCredits); 
+      el('kpi-refund').textContent = (r.refund>=0? '+' : '') + money(r.refund); 
+    }
+
+    // ===== Forms =====
+    const formsOutput = document.getElementById('formsOutput');
+    function line(label, value){ return `<div style="display:flex;justify-content:space-between;gap:12px"><span>${label}</span><strong>${value}</strong></div>`; }
+    function header(t, s='Preview'){ return `<h3 style="margin:0 0 8px">${t}</h3><div class="subtle" style="margin-bottom:12px">${s}</div>`; }
+
+    function generateForm(key){
+      const r = getResults(); 
+      updateKpis(r);
+      
+      switch(key){
+        case 'f1040': return render1040(r);
+        case 'schedule-a': return renderScheduleA(r);
+        case 'schedule-c': return renderScheduleC(r);
+        case 'schedule-d': return renderScheduleD(r);
+        case 'form-8960': return render8960(r);
+        case 'schedule-e': return stub('Schedule E','Supplemental Income');
+        case 'form-1116': return stub('Form 1116','Foreign Tax Credit');
+        case 'form-2555': return stub('Form 2555','Foreign Earned Income Exclusion');
+        case 'form-8839': return stub('Form 8839','Qualified Adoption Expenses');
+        case 'form-5695': return stub('Form 5695','Residential Energy Credits');
+        case 'form-8936': return stub('Form 8936','Clean Vehicle Credit');
+        case 'schedule-f': return stub('Schedule F','Farming');
+        case 'form-8962': return stub('Form 8962','Premium Tax Credit');
+        case 'form-8889': return stub('Form 8889','Health Savings Accounts');
+        case 'deduction-rationale': return renderRationale(r);
+        default: formsOutput.innerHTML = '<div class="empty">Form not implemented.</div>';
+      }
+    }
+
+    function render1040(r){
+      formsOutput.innerHTML = `
+        <div class="form-preview">
+          ${header('Form 1040','Simplified demo display')}
+          ${line('Filing Status', r.filing)}
+          ${line('Dependents', r.deps)}
+          <hr style="border:none;border-top:1px solid #223044;margin:10px 0">
+          ${line('W-2 Wages', money(r.w2_wages))}
+          ${line('Other Income', money(r.other_income))}
+          ${line('Schedule C Net', money(r.schedCNet))}
+          ${line('Crypto Ordinary', money(r.cryptoOrdinary))}
+          ${line('Capital Gains (incl. crypto)', money(r.capGains))}
+          ${line('Gross Income', money(r.grossIncome))}
+          ${line('Adjustments (IRA+HSA)', money(r.ira + r.hsa))}
+          ${line('AGI', money(r.agi))}
+          ${line(r.useItemized ? 'Itemized Deductions' : 'Standard Deduction', money(r.deduction))}
+          ${line('Taxable Income', money(r.taxableIncome))}
+          ${line('Tax (est.)', money(r.estTax))}
+          ${line('Child Tax Credit', money(r.ctc))}
+          ${line('Tax After Credits', money(r.taxAfterCredits))}
+          ${line('W-2 Withholding (from uploads)', money(state.W2_withholding||0))}
+          <hr style="border:none;border-top:1px solid #223044;margin:10px 0">
+          ${line('Refund / (Amount Due)', (r.refund>=0? '+' : '') + money(r.refund))}
+        </div>`;
+    }
+    
+    function renderScheduleA(r){ 
+      formsOutput.innerHTML = `<div class="form-preview">${header('Schedule A','Itemized (entered amount)')}${line('Itemized Deductions', money(r.itemized))}${line('Used Instead of Standard?', r.useItemized?'Yes':'No')}</div>`; 
+    }
+    
+    function renderScheduleC(r){ 
+      formsOutput.innerHTML = `<div class="form-preview">${header('Schedule C','Business summary')}${line('Gross Income', money(r.sched_c_income))}${line('Expenses', money(r.sched_c_expenses))}${line('Mileage ('+CONSTANTS.STD_MILEAGE_RATE.toFixed(2)+'/mi)', money(r.mileageDeduction))}<hr style="border:none;border-top:1px solid #223044;margin:10px 0">${line('Net Profit (est.)', money(r.schedCNet))}</div>`; 
+    }
+    
+    function renderScheduleD(r){ 
+      formsOutput.innerHTML = `<div class="form-preview">${header('Schedule D','Capital Gains summary')}${line('Short‑Term Gains (incl. crypto)', money(r.stcg + r.crypto_stcg))}${line('Long‑Term Gains (incl. crypto)', money(r.ltcg + r.crypto_ltcg))}${line('Total', money(r.capGains))}</div>`; 
+    }
+    
+    function render8960(r){ 
+      const nii = num(el('net_investment_income')?.value)|| (r.ltcg + r.stcg + r.crypto_ltcg + r.crypto_stcg); 
+      const thr = (r.filing==='married_joint')? 250000 : (r.filing==='head'? 200000 : 200000); 
+      const excess = Math.max(0, r.agi - thr); 
+      const base = Math.min(nii, excess); 
+      const niit = base*0.038; 
+      formsOutput.innerHTML = `<div class="form-preview">${header('Form 8960 (NIIT)','Demo logic')} ${line('NII', money(nii))}${line('MAGI Threshold', money(thr))}${line('AGI', money(r.agi))}${line('Lesser(NII, Excess MAGI)', money(base))}<hr style="border:none;border-top:1px solid #223044;margin:10px 0">${line('NIIT (3.8%)', money(niit))}</div>`; 
+    }
+    
+    function stub(t,s){ 
+      formsOutput.innerHTML = `<div class="form-preview">${header(t, s)}<div class="subtle">Operational stub. Lines will populate as we wire calculations.</div></div>`; 
+    }
+
+    // ===== Deduction Rationale Report =====
+    const REF = {
+      standard: { title:'Standard Deduction', refs:['Pub 501 (Dependents, Standard Deduction)'] },
+      itemized: { title:'Itemized Deductions', refs:['Schedule A Instructions','Pub 17 (Individual Tax Guide)'] },
+      ira:      { title:'Traditional IRA Deduction', refs:['Pub 590‑A (Contributions to IRAs)'] },
+      hsa:      { title:'HSA Above‑the‑Line Deduction', refs:['Pub 969 (HSAs and Other Tax‑Favored Health Plans)'] },
+      mileage:  { title:'Business Mileage Deduction', refs:['Pub 463 (Travel, Gift, and Car Expenses)'] },
+      qbi:      { title:'Qualified Business Income (199A)', refs:['Form 8995/8995‑A Instructions'] }
+    };
+    
+    function renderRationale(r){
+      const rows = [];
+      if(r.useItemized) rows.push({k:'itemized', amount:r.itemized, why:'You entered itemized deductions greater than the standard deduction.'});
+      else rows.push({k:'standard', amount:r.stdDed, why:'Standard deduction exceeded your itemized amount.'});
+      if(r.ira>0) rows.push({k:'ira', amount:r.ira, why:'Traditional IRA contributions reduce AGI if eligible.'});
+      if(r.hsa>0) rows.push({k:'hsa', amount:r.hsa, why:'HSA contributions are above‑the‑line deductions.'});
+      if(r.business_miles>0) rows.push({k:'mileage', amount:r.mileageDeduction, why:'Standard mileage rate applied to business miles.'});
+      if(r.schedCNet>0) rows.push({k:'qbi', amount: r.schedCNet*0.20, why:'Potential 20% deduction of qualified business income (subject to limits).'});
+
+      const list = rows.map(x=>{
+        const meta = REF[x.k];
+        const refs = meta?.refs?.map(s=>`<li>${s}</li>`).join('') || '';
+        return `<tr><td>${meta?.title||x.k}</td><td>${money(x.amount)}</td><td>${x.why}</td><td><ul style="margin:0 0 0 18px">${refs}</ul></td></tr>`;
+      }).join('');
+
+      formsOutput.innerHTML = `<div class="form-preview">${header('Deduction Rationale','Why these deductions were used (informational)')}<table><thead><tr><th>Deduction</th><th>Amount</th><th>Reason</th><th>References</th></tr></thead><tbody>${list||'<tr><td colspan="4">No deductions applied.</td></tr>'}</tbody></table><div class="subtle" style="margin-top:10px">References are informational and point to common IRS publications for these topics.</div></div>`;
+    }
+
+    // ===== Events =====
+    document.getElementById('tax_year')?.addEventListener('change', renderConstants);
+    document.getElementById('btn-calc').addEventListener('click', ()=>{ const r=getResults(); updateKpis(r); formsOutput.innerHTML = '<div class="empty">Select a form or report.</div>'; });
+    document.getElementById('btn-reset').addEventListener('click', ()=>{ document.querySelectorAll('input[type="number"]').forEach(i=>i.value=0); W2S=[]; refreshW2(); updateKpis(getResults()); formsOutput.innerHTML = '<div class="empty">Inputs were reset.</div>'; });
+    document.querySelectorAll('[data-form]').forEach(btn=> btn.addEventListener('click', ()=> generateForm(btn.getAttribute('data-form'))));
+
+    // W‑2 Buttons
+    document.getElementById('btn-w2-upload').addEventListener('click', ()=> el('w2_file').click());
+    document.getElementById('w2_file').addEventListener('change', async (e)=>{
+      const file = e.target.files[0]; if(!file) return;
+      const text = await file.text();
+      try{
+        let rows=[];
+        if(file.name.toLowerCase().endsWith('.json')){
+          rows = JSON.parse(text);
+        }else{
+          rows = parseCSV(text);
+        }
+        const norm = rows.map(r=>({
+          employer: r.employer||r.Employer||r.company||'',
+          wages: num(r.wages||r.Wages||r.box1||r.box_1||0),
+          withheld: num(r.federal_withholding||r.fed_withholding||r.fedwh||r.box2||0),
+          ss: num(r.social_security||r.ss||r.box4||0),
+          medi: num(r.medicare||r.box6||0)
+        })).filter(x=>x.wages>0);
+        W2S = W2S.concat(norm);
+        refreshW2();
+      }catch(err){ alert('Could not parse file. Ensure CSV headers employer,wages,federal_withholding,social_security,medicare'); }
+      e.target.value = '';
+    });
+    
+    document.getElementById('btn-w2-add').addEventListener('click', ()=>{
+      const employer = prompt('Employer name?')||'';
+      const wages = Number(prompt('Wages (Box 1)?')||'0');
+      const withheld = Number(prompt('Federal withholding (Box 2)?')||'0');
+      const ss = Number(prompt('Social Security (Box 4)?')||'0');
+      const medi = Number(prompt('Medicare (Box 6)?')||'0');
+      W2S.push({employer, wages, withheld, ss, medi}); refreshW2();
+    });
+    
+    document.getElementById('btn-w2-clear').addEventListener('click', ()=>{ W2S=[]; refreshW2(); });
+
+    // PDF W-2 Processing
+    document.getElementById('btn-w2-pdf').addEventListener('click', ()=> el('w2_pdf_file').click());
+    document.getElementById('w2_pdf_file').addEventListener('change', async (e)=>{
+      const file = e.target.files[0]; 
+      if(!file) return;
+      
+      if(!file.type.includes('pdf')){
+        alert('Please select a PDF file');
+        return;
+      }
+      
+      // Show processing message
+      const statusDiv = document.createElement('div');
+      statusDiv.innerHTML = '<div style="background: #1a2332; padding: 15px; border-radius: 8px; margin: 10px 0; color: #74b9ff;"><strong>📄 Processing PDF...</strong><br>Extracting text and analyzing W-2 data...</div>';
+      document.getElementById('w2_table_wrap').parentNode.appendChild(statusDiv);
+      
+      try {
+        await processPDFW2(file, statusDiv);
+      } catch(err) {
+        statusDiv.innerHTML = '<div style="background: #d63031; padding: 15px; border-radius: 8px; margin: 10px 0; color: white;"><strong>❌ Error:</strong> ' + err.message + '</div>';
+        setTimeout(() => statusDiv.remove(), 5000);
+      }
+      
+      e.target.value = '';
+    });
+
+    // PDF Processing Functions
+    async function processPDFW2(file, statusDiv) {
+      // Configure PDF.js worker
+      if (typeof pdfjsLib !== 'undefined') {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+      
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({data: arrayBuffer}).promise;
+      
+      let allText = '';
+      const numPages = pdf.numPages;
+      
+      // Extract text from all pages
+      for (let pageNum = 1; pageNum <= Math.min(numPages, 5); pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const textContent = await page.getTextContent();
+        const pageText = textContent.items.map(item => item.str).join(' ');
+        allText += pageText + ' ';
+        
+        // Also try OCR for better text extraction
+        try {
+          const viewport = page.getViewport({scale: 2.0});
+          const canvas = document.createElement('canvas');
+          const context = canvas.getContext('2d');
+          canvas.height = viewport.height;
+          canvas.width = viewport.width;
+          
+          await page.render({canvasContext: context, viewport: viewport}).promise;
+          
+          statusDiv.innerHTML = '<div style="background: #1a2332; padding: 15px; border-radius: 8px; margin: 10px 0; color: #74b9ff;"><strong>🔍 OCR Processing...</strong><br>Page ' + pageNum + ' of ' + numPages + ' - Extracting text from images...</div>';
+          
+          const ocrResult = await Tesseract.recognize(canvas, 'eng', {
+            logger: m => {
+              if (m.status === 'recognizing text') {
+                const progress = Math.round(m.progress * 100);
+                statusDiv.innerHTML = '<div style="background: #1a2332; padding: 15px; border-radius: 8px; margin: 10px 0; color: #74b9ff;"><strong>🔍 OCR Processing...</strong><br>Page ' + pageNum + ' - ' + progress + '% complete</div>';
+              }
+            }
+          });
+          
+          allText += ' ' + ocrResult.data.text;
+        } catch(ocrErr) {
+          console.log('OCR failed for page', pageNum, ':', ocrErr);
+        }
+      }
+      
+      // Parse W-2 data from extracted text
+      const w2Data = parseW2Text(allText);
+      
+      if (w2Data && w2Data.length > 0) {
+        statusDiv.innerHTML = '<div style="background: #00b894; padding: 15px; border-radius: 8px; margin: 10px 0; color: white;"><strong>✅ Success!</strong><br>Extracted ' + w2Data.length + ' W-2 record(s) from PDF</div>';
+        W2S = W2S.concat(w2Data);
+        refreshW2();
+        setTimeout(() => statusDiv.remove(), 3000);
+      } else {
+        statusDiv.innerHTML = '<div style="background: #fdcb6e; padding: 15px; border-radius: 8px; margin: 10px 0; color: #2d3436;"><strong>⚠️ Warning:</strong><br>Could not extract W-2 data from PDF. Please try uploading a clearer scan or use manual entry.</div>';
+        setTimeout(() => statusDiv.remove(), 8000);
+      }
+    }
+
+    function parseW2Text(text) {
+      const w2Records = [];
+      
+      // Common W-2 patterns and keywords
+      const patterns = {
+        employer: /(?:employer|company|payer)[\s:]+([a-zA-Z0-9\s&.,'-]+?)(?=\n|\s{3,}|wages|box)/gi,
+        wages: /(?:wages|box\s*1|federal\s*wages)[\s:$]*([0-9,]+\.?\d{0,2})/gi,
+        federalWithholding: /(?:federal\s*(?:income\s*)?tax|box\s*2|fed\s*wh)[\s:$]*([0-9,]+\.?\d{0,2})/gi,
+        socialSecurity: /(?:social\s*security|ss|box\s*4)[\s:$]*([0-9,]+\.?\d{0,2})/gi,
+        medicare: /(?:medicare|box\s*6)[\s:$]*([0-9,]+\.?\d{0,2})/gi
+      };
+      
+      // Extract employer names
+      const employerMatches = [...text.matchAll(patterns.employer)];
+      const wageMatches = [...text.matchAll(patterns.wages)];
+      const fedMatches = [...text.matchAll(patterns.federalWithholding)];
+      const ssMatches = [...text.matchAll(patterns.socialSecurity)];
+      const mediMatches = [...text.matchAll(patterns.medicare)];
+      
+      // Try to match up the data
+      for (let i = 0; i < Math.max(employerMatches.length, wageMatches.length); i++) {
+        const employer = employerMatches[i] ? employerMatches[i][1].trim() : 'Unknown Employer';
+        const wages = wageMatches[i] ? parseFloat(wageMatches[i][1].replace(/,/g, '')) : 0;
+        const withheld = fedMatches[i] ? parseFloat(fedMatches[i][1].replace(/,/g, '')) : 0;
+        const ss = ssMatches[i] ? parseFloat(ssMatches[i][1].replace(/,/g, '')) : 0;
+        const medi = mediMatches[i] ? parseFloat(mediMatches[i][1].replace(/,/g, '')) : 0;
+        
+        if (wages > 0 || withheld > 0) {
+          w2Records.push({
+            employer: employer.substring(0, 50), // Limit employer name length
+            wages: wages,
+            withheld: withheld,
+            ss: ss,
+            medi: medi
+          });
+        }
+      }
+      
+      // If no structured data found, try simpler numeric extraction
+      if (w2Records.length === 0) {
+        const numbers = text.match(/\$?([0-9,]+\.?\d{0,2})/g);
+        if (numbers && numbers.length >= 2) {
+          // Assume largest number is wages, second largest might be withholding
+          const amounts = numbers.map(n => parseFloat(n.replace(/[\$,]/g, ''))).filter(n => n > 0).sort((a,b) => b-a);
+          if (amounts[0] > 1000) { // Reasonable wage threshold
+            w2Records.push({
+              employer: 'Extracted from PDF',
+              wages: amounts[0],
+              withheld: amounts[1] || 0,
+              ss: amounts[2] || 0,
+              medi: amounts[3] || 0
+            });
+          }
+        }
+      }
+      
+      return w2Records;
+    }
+
+    // Save/Load Buttons
+    document.getElementById('btn-save-file').addEventListener('click', ()=>{
+      const payload = collectInputs(); 
+      payload._meta = { saved_at: new Date().toISOString(), app:'tax-calculator-pro-fixed' };
+      download('tax_session.json', JSON.stringify(payload, null, 2));
+      el('save_status').textContent = 'Saved as tax_session.json';
+    });
+    
+    document.getElementById('btn-load-file').addEventListener('click', ()=> el('load_file').click());
+    document.getElementById('load_file').addEventListener('change', async (e)=>{
+      const f = e.target.files[0]; if(!f) return; const t = await f.text();
+      try{ const d = JSON.parse(t); applyInputs(d); el('save_status').textContent = 'Loaded file: '+f.name; }catch{ alert('Invalid JSON file'); }
+      e.target.value = '';
+    });
+    
+    document.getElementById('btn-save-local').addEventListener('click', ()=>{ 
+      const payload = collectInputs(); 
+      localStorage.setItem('tax_session', JSON.stringify(payload)); 
+      el('save_status').textContent = 'Saved to browser storage.'; 
+    });
+    
+    document.getElementById('btn-load-local').addEventListener('click', ()=>{ 
+      const t = localStorage.getItem('tax_session'); 
+      if(!t) return alert('No browser save found'); 
+      applyInputs(JSON.parse(t)); 
+      el('save_status').textContent = 'Loaded from browser storage.'; 
+    });
+    
+    document.getElementById('btn-clear-local').addEventListener('click', ()=>{ 
+      localStorage.removeItem('tax_session'); 
+      el('save_status').textContent = 'Cleared browser save.'; 
+    });
+
+    // CSV parser
+    function parseCSV(text){
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      if(!lines.length) return [];
+      const headers = lines[0].split(',').map(s=>s.trim());
+      return lines.slice(1).map(line=>{
+        const cells = line.split(','); 
+        const obj={}; 
+        headers.forEach((h,i)=> obj[h]=cells[i]); 
+        return obj;
+      });
+    }
+
+    // Initial paint
+    renderConstants(); 
+    refreshW2();
+    updateKpis({agi:0,taxableIncome:0,taxAfterCredits:0,refund:0});
+  </script>
+</body>
+</html>

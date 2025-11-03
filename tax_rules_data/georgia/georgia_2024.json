@@ -1,0 +1,15 @@
+{
+  "tax_year": 2024,
+  "standard_deduction": {
+    "single": 12000,
+    "head_of_household": 12000,
+    "married_filing_separately": 12000,
+    "married_filing_jointly": 24000,
+    "qualifying_surviving_spouse": 12000
+  },
+  "notes": "See Important Tax Updates for other changes (dependent exemption $4,000, etc.).",
+  "sources": {
+    "ga_standard_deduction": "https://dor.georgia.gov/georgia-standard-deductions-increases",
+    "ga_important_updates": "https://dor.georgia.gov/taxes/important-tax-updates"
+  }
+}

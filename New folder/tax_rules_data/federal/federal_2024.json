@@ -1,0 +1,19 @@
+{
+  "tax_year": 2024,
+  "standard_deduction": {
+    "single": 14600,
+    "married_filing_separately": 14600,
+    "married_filing_jointly_or_qss": 29200,
+    "head_of_household": 21900
+  },
+  "additional_standard_deduction_age_or_blind": {
+    "unmarried_or_not_qss": 1950,
+    "married_or_qss_per_spouse": 1550
+  },
+  "sources": {
+    "inflation_items": "https://www.irs.gov/newsroom/inflation-adjusted-tax-items-by-tax-year",
+    "pub_501": "https://www.irs.gov/pub/irs-pdf/p501.pdf",
+    "topic_551": "https://www.irs.gov/taxtopics/tc551",
+    "rates_brackets": "https://www.irs.gov/filing/federal-income-tax-rates-and-brackets"
+  }
+}

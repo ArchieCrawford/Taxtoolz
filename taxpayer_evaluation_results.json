@@ -1,0 +1,72 @@
+{
+  "taxpayer_summary": {
+    "agi": 175000,
+    "filing_status": "married_filing_jointly",
+    "tax_year": 2025
+  },
+  "standard_deduction": {
+    "base_amount": 30000,
+    "additional_age": 1600,
+    "additional_blind": 0,
+    "total_standard": 31600,
+    "filing_status": "married_filing_jointly",
+    "tax_year": 2025
+  },
+  "itemized_deductions": {
+    "medical": {
+      "total_expenses": 22000,
+      "agi_threshold_7_5_percent": 13125.0,
+      "deductible_amount": 8875.0,
+      "non_deductible_amount": 13125.0,
+      "percentage_deductible": 40.340909090909086
+    },
+    "salt": {
+      "state_income_tax": 9500,
+      "local_income_tax": 1200,
+      "property_tax": 15000,
+      "sales_tax": 2800,
+      "income_vs_sales_choice": "income_tax",
+      "chosen_amount": 10700,
+      "total_before_cap": 25700,
+      "annual_cap": 10000,
+      "deductible_amount": 10000,
+      "amount_lost_to_cap": 15700
+    },
+    "charitable": {
+      "cash_contributions": 12000,
+      "property_contributions": 3000,
+      "agi": 175000,
+      "cash_limit_60_percent": 105000.0,
+      "property_limit_30_percent": 52500.0,
+      "deductible_cash": 12000,
+      "deductible_property": 3000,
+      "total_deductible": 15000,
+      "cash_carryover": 0,
+      "property_carryover": 0
+    },
+    "mortgage_interest": {
+      "mortgage_interest": 18000,
+      "mortgage_balance": 650000,
+      "acquisition_debt_limit": 750000,
+      "deductible_amount": 18000,
+      "non_deductible_amount": 0,
+      "limitation_note": "Full deduction allowed"
+    }
+  },
+  "total_itemized": 51875.0,
+  "above_the_line_deductions": {
+    "student_loan_interest": {
+      "total_interest": 3500,
+      "before_phaseout": 2500,
+      "deductible_amount": 0,
+      "phaseout_reduction": 2500
+    }
+  },
+  "recommendation": {
+    "choice": "itemize",
+    "deduction_amount": 51875.0,
+    "tax_benefit": 4460.5,
+    "savings_vs_alternative": 20275.0
+  },
+  "analysis_timestamp": "2025-11-02T20:20:59.017756"
+}

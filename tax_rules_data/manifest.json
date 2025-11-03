@@ -1,0 +1,58 @@
+{
+  "base_dir": "tax_rules_data",
+  "federal": {
+    "files": [
+      {
+        "filename": "IRS_Publication_17_2024.pdf",
+        "url": "https://www.irs.gov/pub/irs-pdf/p17.pdf",
+        "source": "IRS Publication 17 (2024)"
+      },
+      {
+        "filename": "IRS_Publication_501_2024.pdf",
+        "url": "https://www.irs.gov/pub/irs-pdf/p501.pdf",
+        "source": "IRS Publication 501 (2024)"
+      },
+      {
+        "filename": "IRS_Schedule_A_Instructions_2024.pdf",
+        "url": "https://www.irs.gov/pub/irs-prior/i1040sca--2024.pdf",
+        "source": "Instructions for Schedule A (2024)"
+      },
+      {
+        "filename": "IRS_Inflation_Adjustments_2024.pdf",
+        "url": "https://www.novoco.com/public-media/documents/irs-revenue-procedure-2023-34-inflation-adjustments-11082023.pdf",
+        "source": "Rev. Proc. 2023-34 (official text)"
+      },
+      {
+        "filename": "IRS_Inflation_Adjustments_2025.pdf",
+        "url": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf",
+        "source": "Rev. Proc. 2024-40"
+      },
+      {
+        "filename": "IRS_Publication_463_2024.html",
+        "url": "https://www.irs.gov/publications/p463",
+        "source": "Publication 463 (2024) \u2013 HTML"
+      }
+    ],
+    "readme": "README.md"
+  },
+  "georgia": {
+    "files": [
+      {
+        "filename": "GA_Standard_Deductions_2024.html",
+        "url": "https://dor.georgia.gov/georgia-standard-deductions-increases",
+        "source": "Georgia DOR \u2013 Standard Deductions Increases (2024)"
+      },
+      {
+        "filename": "GA_Income_Tax_Form_500_2024.pdf",
+        "url": "https://dor.georgia.gov/document/form/2024-500-individual-income-tax-return/download",
+        "source": "Georgia Form 500 (2024)"
+      },
+      {
+        "filename": "GA_Tax_Credits_2024.html",
+        "url": "https://dor.georgia.gov/taxes/tax-credits",
+        "source": "Georgia DOR \u2013 Tax Credits"
+      }
+    ],
+    "readme": "README.md"
+  }
+}

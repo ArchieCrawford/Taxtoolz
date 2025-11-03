@@ -1,0 +1,168 @@
+{
+  "metadata": {
+    "version": "2.0",
+    "last_updated": "2025-11-02",
+    "tax_years": ["2024", "2025"],
+    "jurisdictions": ["federal", "georgia"],
+    "data_sources": {
+      "federal": [
+        "IRS Rev. Proc. 2024-40 (2025 inflation adjustments)",
+        "IRS Publication 17 (2024)",
+        "IRS Publication 501 (2024)",
+        "Tax Cuts and Jobs Act provisions"
+      ],
+      "georgia": [
+        "GA Department of Revenue 2024/2025 updates",
+        "GA Income Tax Form 500 Instructions"
+      ]
+    }
+  },
+  "tax_years": {
+    "2024": {
+      "federal": {
+        "standard_deduction": {
+          "single": 14600,
+          "married_filing_separately": 14600,
+          "married_filing_jointly": 29200,
+          "head_of_household": 21900,
+          "qualifying_surviving_spouse": 29200
+        },
+        "additional_standard_deduction": {
+          "age_65_or_blind": {
+            "unmarried": 1950,
+            "married_per_person": 1550
+          }
+        },
+        "itemized_deduction_caps": {
+          "state_local_tax_cap": 10000,
+          "mortgage_interest_acquisition_debt_limit": 750000,
+          "mortgage_interest_acquisition_debt_limit_mfs": 375000
+        },
+        "agi_thresholds": {
+          "medical_dental_threshold": 0.075,
+          "charitable_cash_limit": 0.60,
+          "charitable_capital_gain_property_limit": 0.30
+        },
+        "mileage_rates": {
+          "business": 0.67,
+          "medical_moving": 0.22,
+          "charitable": 0.14
+        }
+      },
+      "georgia": {
+        "standard_deduction": {
+          "single": 12000,
+          "married_filing_separately": 12000,
+          "married_filing_jointly": 24000,
+          "head_of_household": 12000,
+          "qualifying_surviving_spouse": 12000
+        },
+        "dependent_exemption": 4000,
+        "personal_exemption": {
+          "single": 2700,
+          "married_filing_jointly": 5400,
+          "head_of_household": 2700
+        }
+      }
+    },
+    "2025": {
+      "federal": {
+        "standard_deduction": {
+          "single": 15000,
+          "married_filing_separately": 15000,
+          "married_filing_jointly": 30000,
+          "head_of_household": 22500,
+          "qualifying_surviving_spouse": 30000
+        },
+        "additional_standard_deduction": {
+          "age_65_or_blind": {
+            "unmarried": 2000,
+            "married_per_person": 1600
+          }
+        },
+        "itemized_deduction_caps": {
+          "state_local_tax_cap": 10000,
+          "mortgage_interest_acquisition_debt_limit": 750000,
+          "mortgage_interest_acquisition_debt_limit_mfs": 375000
+        },
+        "agi_thresholds": {
+          "medical_dental_threshold": 0.075,
+          "charitable_cash_limit": 0.60,
+          "charitable_capital_gain_property_limit": 0.30
+        },
+        "mileage_rates": {
+          "business": 0.70,
+          "medical_moving": 0.23,
+          "charitable": 0.14
+        },
+        "crypto": {
+          "long_term_default_rate": 0.15,
+          "ordinary_marginal_rate_hint": 0.22,
+          "loss_limit_mfj": 3000,
+          "loss_limit_mfs": 1500,
+          "collectible_long_term_rate": 0.28,
+          "notes": "Rates are illustrative; final tax is computed by global bracket engine. Use these for per-module estimates only.",
+          "references": ["Notice 2014-21", "Rev. Rul. 2019-24", "Pub 544", "Schedule D & 8949 Instructions"]
+        },
+        "retirement_limits": {
+          "hsa_individual": 4300,
+          "hsa_family": 8550,
+          "hsa_catchup_55": 1000,
+          "ira_limit": 7000,
+          "ira_catchup_50": 1000,
+          "savers_credit_max": 2000
+        },
+        "additional_medicare_thresholds": {
+          "single": 200000,
+          "married_filing_jointly": 250000,
+          "married_filing_separately": 125000,
+          "head_of_household": 200000,
+          "rate": 0.009
+        },
+        "tax_brackets": {
+          "single": [
+            {"min": 0, "max": 11600, "rate": 0.10},
+            {"min": 11601, "max": 47150, "rate": 0.12},
+            {"min": 47151, "max": 100525, "rate": 0.22},
+            {"min": 100526, "max": 191950, "rate": 0.24},
+            {"min": 191951, "max": 243725, "rate": 0.32},
+            {"min": 243726, "max": 609350, "rate": 0.35},
+            {"min": 609351, "max": null, "rate": 0.37}
+          ],
+          "married_filing_jointly": [
+            {"min": 0, "max": 23200, "rate": 0.10},
+            {"min": 23201, "max": 94300, "rate": 0.12},
+            {"min": 94301, "max": 201050, "rate": 0.22},
+            {"min": 201051, "max": 383900, "rate": 0.24},
+            {"min": 383901, "max": 487450, "rate": 0.32},
+            {"min": 487451, "max": 731200, "rate": 0.35},
+            {"min": 731201, "max": null, "rate": 0.37}
+          ]
+        }
+      },
+      "georgia": {
+        "standard_deduction": {
+          "single": 12400,
+          "married_filing_separately": 12400,
+          "married_filing_jointly": 24800,
+          "head_of_household": 12400,
+          "qualifying_surviving_spouse": 12400
+        },
+        "dependent_exemption": 4150,
+        "personal_exemption": {
+          "single": 2700,
+          "married_filing_jointly": 5400,
+          "head_of_household": 2700
+        },
+        "tax_brackets": [
+          {"min": 0, "max": 750, "rate": 0.01},
+          {"min": 751, "max": 2250, "rate": 0.02},
+          {"min": 2251, "max": 3750, "rate": 0.03},
+          {"min": 3751, "max": 5250, "rate": 0.04},
+          {"min": 5251, "max": 7000, "rate": 0.05},
+          {"min": 7001, "max": null, "rate": 0.0575}
+        ]
+      }
+    }
+  }
+}

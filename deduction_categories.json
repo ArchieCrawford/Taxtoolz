@@ -1,0 +1,118 @@
+{
+  "tax_year": 2024,
+  "deduction_categories": {
+    "medical_dental": {
+      "description": "Medical and dental expenses",
+      "threshold_percentage": 7.5,
+      "agi_threshold": true,
+      "examples": [
+        "Doctor visits",
+        "Prescription medications",
+        "Dental care",
+        "Vision care",
+        "Medical equipment",
+        "Health insurance premiums (if not pre-tax)"
+      ],
+      "limitations": "Only amounts exceeding 7.5% of AGI are deductible",
+      "sources": ["IRS Publication 502"]
+    },
+    "state_local_taxes": {
+      "description": "State and local tax deductions",
+      "annual_cap": 10000,
+      "cap_applies_to": "combined total of state/local income, sales, and property taxes",
+      "examples": [
+        "State income tax",
+        "Local income tax",
+        "Property taxes",
+        "State and local sales tax (if elected instead of income tax)"
+      ],
+      "sources": ["IRS Publication 17", "Tax Cuts and Jobs Act"]
+    },
+    "mortgage_interest": {
+      "description": "Home mortgage interest",
+      "acquisition_debt_limit": 750000,
+      "acquisition_debt_limit_married_separate": 375000,
+      "home_equity_limit": 100000,
+      "examples": [
+        "Mortgage interest on primary residence",
+        "Mortgage interest on second home",
+        "Points paid on purchase",
+        "Mortgage insurance premiums"
+      ],
+      "limitations": "Debt limits apply to mortgages taken after 12/15/2017",
+      "sources": ["IRS Publication 936"]
+    },
+    "charitable_contributions": {
+      "description": "Charitable contributions",
+      "agi_limits": {
+        "cash_contributions": 60,
+        "capital_gain_property": 30,
+        "ordinary_income_property": 50
+      },
+      "examples": [
+        "Cash donations to qualified organizations",
+        "Property donations",
+        "Out-of-pocket expenses for volunteer work",
+        "Mileage for charitable driving"
+      ],
+      "mileage_rate_2024": 0.14,
+      "sources": ["IRS Publication 526"]
+    },
+    "business_expenses": {
+      "description": "Unreimbursed business expenses (employees)",
+      "status": "suspended",
+      "suspension_period": "2018-2025",
+      "note": "Suspended for employees under Tax Cuts and Jobs Act, still available for self-employed",
+      "examples": [
+        "Business travel",
+        "Business meals (50% deductible)",
+        "Professional development",
+        "Home office expenses (self-employed)",
+        "Business equipment"
+      ],
+      "sources": ["IRS Publication 463"]
+    },
+    "casualty_theft": {
+      "description": "Casualty and theft losses",
+      "federal_disaster_only": true,
+      "threshold": "10% of AGI plus $100 per event",
+      "examples": [
+        "Damage from federally declared disasters",
+        "Theft losses",
+        "Vandalism damage"
+      ],
+      "sources": ["IRS Publication 547"]
+    },
+    "miscellaneous": {
+      "description": "Other miscellaneous deductions",
+      "status": "mostly_suspended",
+      "suspension_period": "2018-2025",
+      "still_available": [
+        "Gambling losses (up to winnings)",
+        "Certain estate tax deductions",
+        "Amortizable bond premiums"
+      ],
+      "suspended_items": [
+        "Tax preparation fees",
+        "Investment advisory fees",
+        "Safe deposit box fees",
+        "Unreimbursed employee expenses"
+      ]
+    }
+  },
+  "standard_vs_itemized": {
+    "decision_rule": "Choose itemized deductions only if total exceeds standard deduction",
+    "standard_deduction_2024": {
+      "single": 14600,
+      "married_filing_jointly": 29200,
+      "married_filing_separately": 14600,
+      "head_of_household": 21900,
+      "qualifying_surviving_spouse": 29200
+    }
+  },
+  "sources": {
+    "primary": "IRS Publication 17 - Your Federal Income Tax",
+    "schedule_a": "Schedule A Instructions",
+    "tcja_changes": "Tax Cuts and Jobs Act provisions"
+  }
+}

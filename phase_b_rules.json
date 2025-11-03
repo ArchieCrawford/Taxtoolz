@@ -1,0 +1,277 @@
+{
+  "metadata": {
+    "version": "1.0",
+    "description": "Phase B Advanced Tax Rules - QBI, NIIT, Additional Medicare Tax, AMT, Depreciation",
+    "last_updated": "2025-11-02",
+    "rules_count": 8,
+    "coverage": "Professional tax scenarios including business income, high earners, complex depreciation"
+  },
+  "rules": [
+    {
+      "id": "qbi_under_threshold",
+      "category": "qbi",
+      "description": "20% of QBI, capped by 20% of taxable income before capital gains, for taxpayers at/below thresholds.",
+      "inputs": ["filing_status", "taxable_income_pre_capg", "total_qbi"],
+      "outputs": ["qbi_deduction"],
+      "references": ["IRC §199A", "Form 8995"],
+      "logic": {
+        "if": [
+          { "<=": [
+            { "var": "taxable_income_pre_capg" },
+            { "if": [
+              { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+              { "var": "qbi.threshold_mfj" },
+              { "var": "qbi.threshold_single" }
+            ] }
+          ] },
+          { "min": [
+            { "mul": [{ "var": "total_qbi" }, { "var": "qbi.rate" }] },
+            { "mul": [{ "var": "taxable_income_pre_capg" }, { "var": "qbi.rate" }] }
+          ] },
+          0
+        ]
+      }
+    },
+    {
+      "id": "qbi_over_threshold_non_sstb",
+      "category": "qbi",
+      "description": "Over threshold QBI using greater of (50% W-2) or (25% W-2 + 2.5% UBIA), then global caps.",
+      "inputs": ["filing_status", "taxable_income_pre_capg", "total_qbi", "sum_w2", "sum_ubia", "has_sstb"],
+      "outputs": ["qbi_deduction"],
+      "references": ["IRC §199A", "Form 8995-A"],
+      "logic": {
+        "if": [
+          { "all": [
+            { ">": [
+              { "var": "taxable_income_pre_capg" },
+              { "if": [
+                { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+                { "var": "qbi.threshold_mfj" },
+                { "var": "qbi.threshold_single" }
+              ] }
+            ] },
+            { "==": [{ "var": "has_sstb" }, false] }
+          ] },
+          {
+            "let": {
+              "w2_only": { "mul": [{ "var": "sum_w2" }, 0.50] },
+              "w2_ubia": { "add": [
+                { "mul": [{ "var": "sum_w2" }, 0.25] },
+                { "mul": [{ "var": "sum_ubia" }, 0.025] }
+              ] },
+              "tentative_qbi": { "mul": [{ "var": "total_qbi" }, { "var": "qbi.rate" }] },
+              "biz_limit": { "max": [{ "var": "w2_only" }, { "var": "w2_ubia" }] },
+              "global_cap": { "mul": [{ "var": "taxable_income_pre_capg" }, { "var": "qbi.rate" }] }
+            },
+            { "min": [{ "var": "tentative_qbi" }, { "var": "biz_limit" }, { "var": "global_cap" }] }
+          },
+          0
+        ]
+      }
+    },
+    {
+      "id": "niit_calc",
+      "category": "surtax",
+      "description": "NIIT = 3.8% of lesser(NII, MAGI - threshold).",
+      "inputs": ["filing_status", "magi", "net_investment_income"],
+      "outputs": ["niit_tax"],
+      "references": ["IRC §1411", "Form 8960"],
+      "logic": {
+        "let": {
+          "threshold": {
+            "if": [
+              { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+              { "var": "niit.threshold_mfj" },
+              { "var": "niit.threshold_single" }
+            ]
+          },
+          "excess": { "max": [0, { "sub": [{ "var": "magi" }, { "var": "threshold" }] }] },
+          "base_amt": { "min": [{ "var": "net_investment_income" }, { "var": "excess" }] }
+        },
+        "mul": [{ "var": "base_amt" }, { "var": "niit.rate" }]
+      }
+    },
+    {
+      "id": "addl_medicare_tax",
+      "category": "surtax",
+      "description": "0.9% on wages/SE over thresholds.",
+      "inputs": ["filing_status", "wages", "self_employment_income"],
+      "outputs": ["additional_medicare_tax"],
+      "references": ["IRC §3101(b)(2)", "Form 8959"],
+      "logic": {
+        "let": {
+          "threshold": {
+            "if": [
+              { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+              { "var": "additional_medicare.threshold_mfj" },
+              { "var": "additional_medicare.threshold_single" }
+            ]
+          },
+          "total_subject": { "add": [{ "var": "wages" }, { "var": "self_employment_income" }] },
+          "excess": { "max": [0, { "sub": [{ "var": "total_subject" }, { "var": "threshold" }] }] }
+        },
+        "mul": [{ "var": "excess" }, { "var": "additional_medicare.rate" }]
+      }
+    },
+    {
+      "id": "amt_basic",
+      "category": "amt",
+      "description": "AMT estimate: AMTI, exemption w/ phaseout, tentative AMT, AMT due = max(0, tentative AMT - regular tax).",
+      "inputs": ["filing_status", "amti", "regular_tax"],
+      "outputs": ["amt_tentative", "amt_due"],
+      "references": ["IRC §55", "Form 6251"],
+      "logic": {
+        "let": {
+          "exemption": {
+            "if": [
+              { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+              { "var": "amt.exemption_mfj" },
+              { "var": "amt.exemption_single" }
+            ]
+          },
+          "phaseout_start": {
+            "if": [
+              { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+              { "var": "amt.exemption_phaseout_start_mfj" },
+              { "var": "amt.exemption_phaseout_start_single" }
+            ]
+          },
+          "excess": { "max": [0, { "sub": [{ "var": "amti" }, { "var": "phaseout_start" }] }] },
+          "exemption_reduced": { "max": [0, { "sub": [{ "var": "exemption" }, { "mul": [{ "var": "excess" }, 0.25] }] }] },
+          "amt_base": { "max": [0, { "sub": [{ "var": "amti" }, { "var": "exemption_reduced" }] }] },
+          "tentative": {
+            "add": [
+              { "mul": [ { "min": [ { "var": "amt_base" }, { "var": "amt.rate_breakpoint" } ] }, { "var": "amt.rate_low" } ] },
+              { "mul": [ { "max": [0, { "sub": [ { "var": "amt_base" }, { "var": "amt.rate_breakpoint" } ] }] }, { "var": "amt.rate_high" } ] }
+            ]
+          }
+        },
+        "merge": [
+          { "amt_tentative": { "var": "tentative" } },
+          { "amt_due": { "max": [0, { "sub": [{ "var": "tentative" }, { "var": "regular_tax" }] }] } }
+        ]
+      }
+    },
+    {
+      "id": "sec179_and_bonus_simple",
+      "category": "depreciation",
+      "description": "Compute first-year deduction using §179 (subject to income and investment limits) and bonus; pick best allowed.",
+      "inputs": ["business_income", "total_qualifying_property", "asset_cost", "business_use_pct"],
+      "outputs": ["deduction_179", "deduction_bonus", "deduction_macrs_y1", "depreciation_taken"],
+      "references": ["IRC §179", "IRC §168(k)", "Form 4562"],
+      "logic": {
+        "let": {
+          "eligible_basis": { "mul": [{ "var": "asset_cost" }, { "var": "business_use_pct" }] },
+          "phaseout_reduction": { "max": [0, { "sub": [{ "var": "total_qualifying_property" }, { "var": "depreciation.sec179_phaseout_start" }] }] },
+          "sec179_cap_after_phaseout": { "max": [0, { "sub": [{ "var": "depreciation.sec179_limit" }, { "var": "phaseout_reduction" }] }] },
+          "sec179_allowed": { "min": [ { "var": "eligible_basis" }, { "var": "sec179_cap_after_phaseout" }, { "var": "business_income" } ] },
+          "bonus_allowed": { "mul": [{ "sub": [{ "var": "eligible_basis" }, { "var": "sec179_allowed" }] }, { "var": "depreciation.bonus_rate" }] },
+          "macrs_y1": { "mul": [{ "var": "eligible_basis" }, { "var": "depreciation.default_macrs_rate_year1_5yr" }] }
+        },
+        "merge": [
+          { "deduction_179": { "var": "sec179_allowed" } },
+          { "deduction_bonus": { "var": "bonus_allowed" } },
+          { "deduction_macrs_y1": { "var": "macrs_y1" } },
+          { "depreciation_taken": { "max": [ { "add": [{ "var": "sec179_allowed" }, { "var": "bonus_allowed" }] }, { "var": "macrs_y1" } ] } }
+        ]
+      }
+    },
+    {
+      "id": "qbi_sstb_phaseout",
+      "category": "qbi",
+      "description": "SSTB QBI phaseout: reduces allowable QBI deduction linearly across phaseout range for specified service businesses.",
+      "inputs": ["filing_status", "taxable_income_pre_capg", "sstb_qbi", "sum_w2", "sum_ubia"],
+      "outputs": ["qbi_deduction_sstb"],
+      "references": ["IRC §199A(d)(3)", "Form 8995-A"],
+      "logic": {
+        "let": {
+          "threshold": {
+            "if": [
+              { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+              { "var": "qbi.threshold_mfj" },
+              { "var": "qbi.threshold_single" }
+            ]
+          },
+          "phaseout_range": {
+            "if": [
+              { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+              { "var": "qbi.phaseout_range_mfj" },
+              { "var": "qbi.phaseout_range" }
+            ]
+          },
+          "excess_over_threshold": { "max": [0, { "sub": [{ "var": "taxable_income_pre_capg" }, { "var": "threshold" }] }] },
+          "phaseout_pct": { "min": [1, { "div": [{ "var": "excess_over_threshold" }, { "var": "phaseout_range" }] }] },
+          "tentative_qbi": { "mul": [{ "var": "sstb_qbi" }, { "var": "qbi.rate" }] },
+          "w2_limit": { "mul": [{ "var": "sum_w2" }, 0.50] },
+          "reduced_qbi": { "mul": [{ "var": "tentative_qbi" }, { "sub": [1, { "var": "phaseout_pct" }] }] },
+          "reduced_w2_limit": { "mul": [{ "var": "w2_limit" }, { "sub": [1, { "var": "phaseout_pct" }] }] }
+        },
+        "if": [
+          { ">=": [{ "var": "excess_over_threshold" }, { "var": "phaseout_range" }] },
+          0,
+          { "min": [{ "var": "reduced_qbi" }, { "var": "reduced_w2_limit" }] }
+        ]
+      }
+    },
+    {
+      "id": "capital_gains_rate_coordination",
+      "category": "capital_gains",
+      "description": "Apply preferential capital gains rates (0%, 15%, 20%) based on taxable income, coordinating with NIIT and QBI calculations.",
+      "inputs": ["filing_status", "taxable_income", "long_term_capital_gains", "qualified_dividends"],
+      "outputs": ["capital_gains_tax", "effective_rate"],
+      "references": ["IRC §1(h)", "IRS Pub 550"],
+      "logic": {
+        "let": {
+          "zero_rate_threshold": {
+            "if": [
+              { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+              89250,
+              44625
+            ]
+          },
+          "twenty_pct_threshold": {
+            "if": [
+              { "==": [{ "var": "filing_status" }, "married_filing_jointly"] },
+              553850,
+              492300
+            ]
+          },
+          "total_preferred_income": { "add": [{ "var": "long_term_capital_gains" }, { "var": "qualified_dividends" }] },
+          "ordinary_income": { "sub": [{ "var": "taxable_income" }, { "var": "total_preferred_income" }] },
+          "zero_rate_capacity": { "max": [0, { "sub": [{ "var": "zero_rate_threshold" }, { "var": "ordinary_income" }] }] },
+          "at_zero_rate": { "min": [{ "var": "total_preferred_income" }, { "var": "zero_rate_capacity" }] },
+          "remaining_after_zero": { "sub": [{ "var": "total_preferred_income" }, { "var": "at_zero_rate" }] },
+          "twenty_pct_start": { "max": [0, { "sub": [{ "var": "twenty_pct_threshold" }, { "var": "ordinary_income" }] }] },
+          "at_fifteen_rate": { "max": [0, { "min": [{ "var": "remaining_after_zero" }, { "sub": [{ "var": "twenty_pct_start" }, { "var": "at_zero_rate" }] }] }] },
+          "at_twenty_rate": { "max": [0, { "sub": [{ "var": "remaining_after_zero" }, { "var": "at_fifteen_rate" }] }] }
+        },
+        "merge": [
+          {
+            "capital_gains_tax": {
+              "add": [
+                { "mul": [{ "var": "at_zero_rate" }, 0] },
+                { "mul": [{ "var": "at_fifteen_rate" }, 0.15] },
+                { "mul": [{ "var": "at_twenty_rate" }, 0.20] }
+              ]
+            }
+          },
+          {
+            "effective_rate": {
+              "if": [
+                { ">": [{ "var": "total_preferred_income" }, 0] },
+                { "div": [
+                  { "add": [
+                    { "mul": [{ "var": "at_fifteen_rate" }, 0.15] },
+                    { "mul": [{ "var": "at_twenty_rate" }, 0.20] }
+                  ] },
+                  { "var": "total_preferred_income" }
+                ] },
+                0
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

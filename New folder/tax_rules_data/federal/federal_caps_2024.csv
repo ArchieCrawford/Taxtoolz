@@ -1,0 +1,13 @@
+category,metric,value,unit,tax_year
+HSA,self_only_limit,4150.0,USD,2024
+HSA,family_limit,8300.0,USD,2024
+HSA,catch_up_55_plus,1000.0,USD,2024
+IRA,contribution_limit,7000.0,USD,2024
+IRA,catch_up_50_plus,1000.0,USD,2024
+Retirement,employee_elective_deferral_401k_403b_tsp,23000.0,USD,2024
+Retirement,catch_up_50_plus,7500.0,USD,2024
+Retirement,defined_contribution_415c_limit,69000.0,USD,2024
+Mileage,business_cents_per_mile,67.0,cents/mile,2024
+Mileage,medical_cents_per_mile,21.0,cents/mile,2024
+Mileage,moving_cents_per_mile_active_military,21.0,cents/mile,2024
+Mileage,charitable_cents_per_mile,14.0,cents/mile,2024

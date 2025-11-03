@@ -1,0 +1,217 @@
+[
+  {
+    "id": "crypto_tx_normalize_spend",
+    "category": "investment",
+    "description": "Normalize 'spend' into a sale (proceeds = FMV of goods/services).",
+    "inputs": ["transaction_type", "proceeds", "fair_market_value_spent"],
+    "outputs": ["normalized_proceeds"],
+    "references": ["IRS Notice 2014-21", "Publication 544 (Sales and Other Dispositions)"],
+    "logic": {
+      "if": [
+        { "==": [{ "var": "transaction_type" }, "spend"] },
+        { "var": "fair_market_value_spent" },
+        { "var": "proceeds" }
+      ]
+    }
+  },
+
+  {
+    "id": "crypto_tx_gain_loss",
+    "category": "investment",
+    "description": "Per-transaction realized gain/loss = proceeds - cost_basis.",
+    "inputs": ["proceeds", "cost_basis", "realized"],
+    "outputs": ["gain_loss"],
+    "references": ["Publication 544"],
+    "logic": {
+      "if": [
+        { "var": "realized" },
+        { "sub": [{ "var": "proceeds" }, { "var": "cost_basis" }] },
+        0
+      ]
+    }
+  },
+
+  {
+    "id": "crypto_tx_term_classification",
+    "category": "investment",
+    "description": "Classify holding period: short-term (<=365 days) vs long-term (>365).",
+    "inputs": ["holding_period_days"],
+    "outputs": ["term"],
+    "references": ["Publication 550 (Investment Income and Expenses)"],
+    "logic": {
+      "if": [
+        { "<=": [{ "var": "holding_period_days" }, 365] },
+        "short",
+        "long"
+      ]
+    }
+  },
+
+  {
+    "id": "crypto_totals_rollup",
+    "category": "investment",
+    "description": "Roll up totals across transactions: sum short/long gains and losses.",
+    "inputs": ["transactions"],
+    "outputs": ["short_gain", "short_loss", "long_gain", "long_loss", "net_capital_gain"],
+    "notes": "Engine should map/reduce this rule across all crypto tx; pass per-tx term & gain_loss.",
+    "references": ["Schedule D Instructions"],
+    "logic": {
+      "if": [
+        { ">": [{ "var": "total_transactions" }, 0] },
+        {
+          "merge": [
+            { "short_gain": { "var": "sum_short_gains" } },
+            { "short_loss": { "var": "sum_short_losses" } },
+            { "long_gain": { "var": "sum_long_gains" } },
+            { "long_loss": { "var": "sum_long_losses" } },
+            { "net_capital_gain": { "add": [
+              { "var": "sum_short_gains" }, 
+              { "var": "sum_long_gains" }, 
+              { "var": "sum_short_losses" }, 
+              { "var": "sum_long_losses" }
+            ] } }
+          ]
+        },
+        { "merge": [
+          { "short_gain": 0 },
+          { "short_loss": 0 },
+          { "long_gain": 0 },
+          { "long_loss": 0 },
+          { "net_capital_gain": 0 }
+        ] }
+      ]
+    }
+  },
+
+  {
+    "id": "crypto_loss_limit_against_ordinary",
+    "category": "losses",
+    "description": "Apply $3,000 ($1,500 MFS) annual cap on net capital loss against ordinary income; compute carryover.",
+    "inputs": ["filing_status", "net_capital_gain"],
+    "outputs": ["loss_deduction_allowed", "loss_carryover_next_year"],
+    "references": ["Schedule D Instructions (Capital Loss Limitation)"],
+    "logic": {
+      "if": [
+        { "<": [{ "var": "net_capital_gain" }, 0] },
+        {
+          "merge": [
+            {
+              "loss_deduction_allowed": {
+                "max": [
+                  { "var": "net_capital_gain" },
+                  { "mul": [
+                    -1,
+                    { "if": [
+                      { "==": [{ "var": "filing_status" }, "married_filing_separately"] },
+                      1500,
+                      3000
+                    ] }
+                  ] }
+                ]
+              }
+            },
+            {
+              "loss_carryover_next_year": {
+                "sub": [
+                  { "var": "net_capital_gain" },
+                  {
+                    "max": [
+                      { "var": "net_capital_gain" },
+                      { "mul": [
+                        -1,
+                        { "if": [
+                          { "==": [{ "var": "filing_status" }, "married_filing_separately"] },
+                          1500,
+                          3000
+                        ] }
+                      ] }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        { "merge": [ 
+          { "loss_deduction_allowed": 0 }, 
+          { "loss_carryover_next_year": 0 } 
+        ] }
+      ]
+    }
+  },
+
+  {
+    "id": "crypto_income_mining_business",
+    "category": "income",
+    "description": "Taxable ordinary income from mining when conducted as a trade or business (Schedule C).",
+    "inputs": ["transaction_type", "is_business", "fair_market_value"],
+    "outputs": ["ordinary_income", "routing"],
+    "references": ["Notice 2014-21 Q-9/Q-10", "Publication 334 (Tax Guide for Small Business)"],
+    "logic": {
+      "if": [
+        { "all": [
+          { "==": [{ "var": "transaction_type" }, "mining"] },
+          { "var": "is_business" }
+        ] },
+        { "merge": [ 
+          { "ordinary_income": { "var": "fair_market_value" } }, 
+          { "routing": "schedule_c" } 
+        ] },
+        { "merge": [ 
+          { "ordinary_income": 0 }, 
+          { "routing": "none" } 
+        ] }
+      ]
+    }
+  },
+
+  {
+    "id": "crypto_income_staking_airdrop",
+    "category": "income",
+    "description": "Ordinary income from staking or airdrops at FMV upon receipt (non-business defaults to Schedule 1).",
+    "inputs": ["transaction_type", "is_business", "fair_market_value"],
+    "outputs": ["ordinary_income", "routing"],
+    "references": ["Rev. Rul. 2019-24 (airdrops)", "Notice 2014-21", "Schedule 1 Instructions"],
+    "logic": {
+      "if": [
+        { "in": [{ "var": "transaction_type" }, ["staking", "airdrop"]] },
+        {
+          "merge": [
+            { "ordinary_income": { "var": "fair_market_value" } },
+            { "routing": { "if": [ { "var": "is_business" }, "schedule_c", "schedule_1" ] } }
+          ]
+        },
+        { "merge": [ 
+          { "ordinary_income": 0 }, 
+          { "routing": "none" } 
+        ] }
+      ]
+    }
+  },
+
+  {
+    "id": "nft_collectible_long_term_rate",
+    "category": "investment",
+    "description": "Apply collectibles 28% long-term rate to NFTs classified as collectibles.",
+    "inputs": ["asset_type", "holding_period_days", "gain_loss"],
+    "outputs": ["collectible_gain", "est_tax_collectible"],
+    "references": ["IRC §1(h)(4), §408(m)", "Schedule D Instructions"],
+    "logic": {
+      "if": [
+        { "all": [
+          { "==": [{ "var": "asset_type" }, "collectible"] },
+          { ">": [{ "var": "holding_period_days" }, 365] },
+          { ">": [{ "var": "gain_loss" }, 0] }
+        ] },
+        { "merge": [
+          { "collectible_gain": { "var": "gain_loss" } },
+          { "est_tax_collectible": { "mul": [{ "var": "gain_loss" }, 0.28] } }
+        ] },
+        { "merge": [ 
+          { "collectible_gain": 0 }, 
+          { "est_tax_collectible": 0 } 
+        ] }
+      ]
+    }
+  }
+]

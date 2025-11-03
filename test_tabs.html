@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tax Calculator Test - Tabs</title>
+    <style>
+        .tab-nav {
+            display: flex;
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin: 20px 0;
+        }
+        
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 15px 20px;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #6c757d;
+        }
+        
+        .tab-btn.active {
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div style="max-width: 1200px; margin: 0 auto; padding: 20px;">
+        <h1>🧮 Tax Calculator Test</h1>
+        
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="showTab('simple')">📋 Simple Returns</button>
+            <button class="tab-btn" onclick="showTab('business')">💼 Business Returns</button>
+            <button class="tab-btn" onclick="showTab('investment')">📈 Investment Returns</button>
+            <button class="tab-btn" onclick="showTab('forms')">📄 Forms Generator</button>
+        </div>
+        
+        <div id="simple" class="tab-content active">
+            <h2>Simple Returns Tab</h2>
+            <p>This tab should show basic tax information for W-2 employees.</p>
+        </div>
+        
+        <div id="business" class="tab-content">
+            <h2>Business Returns Tab</h2>
+            <p>This tab should show business and self-employment features.</p>
+        </div>
+        
+        <div id="investment" class="tab-content">
+            <h2>Investment Returns Tab</h2>
+            <p>This tab should show investment and high-income features.</p>
+        </div>
+        
+        <div id="forms" class="tab-content">
+            <h2>Forms Generator Tab</h2>
+            <p>This tab should show printable form options.</p>
+        </div>
+    </div>
+    
+    <script>
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active from all buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            
+            // Activate clicked button
+            event.target.classList.add('active');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+tax_year,jurisdiction,filing_status,standard_deduction
+2024,georgia,single,12000
+2024,georgia,head_of_household,12000
+2024,georgia,married_filing_separately,12000
+2024,georgia,married_filing_jointly,24000
+2024,georgia,qualifying_surviving_spouse,12000

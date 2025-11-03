@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tax Deduction Summaries — Professional API Integration</title>
+  
+  <style>
+    :root{
+      --bg:#0b0f14; --panel:#111823; --panel-2:#0f1722;
+      --accent:#6ee7ff; --accent-2:#a78bfa; --text:#e5eef7; --muted:#9bb0c3;
+      --radius:14px; --shadow:0 6px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.03);
+      --success:#00b894; --warning:#fdcb6e; --error:#d63031;
+    }
+    html,body{height:100%} 
+    body{
+      margin:0;
+      background:
+        radial-gradient(1200px 800px at 120% -10%, rgba(103,232,249,.08), transparent 60%),
+        radial-gradient(1400px 900px at -10% 120%, rgba(167,139,250,.08), transparent 55%), 
+        var(--bg);
+      color:var(--text); 
+      font:14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell;
+    }
+    
+    .container{max-width:1400px;margin:32px auto;padding:0 16px;}
+    .header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px;}
+    .title{font-size:28px;font-weight:700;letter-spacing:.3px;display:flex;gap:12px;align-items:center;}
+    .badge{font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;
+      background:linear-gradient(135deg, rgba(110,231,255,.18), rgba(167,139,250,.18));
+      color:var(--accent);border:1px solid rgba(110,231,255,.35);}
+    
+    .controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;}
+    .control-group{display:flex;align-items:center;gap:8px;}
+    .control-group label{color:var(--muted);font-size:13px;font-weight:600;}
+    .select, .input{
+      padding:8px 12px;border-radius:8px;border:1px solid #253140;
+      background:#0c141e;color:var(--text);outline:none;font-size:13px;
+    }
+    .btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:8px;
+      padding:8px 16px;border-radius:8px;border:1px solid #223044;
+      background:#0f1823;color:var(--text);font-weight:600;cursor:pointer;
+      box-shadow:var(--shadow);transition:.2s;text-decoration:none;
+    }
+    .btn:hover{border-color:rgba(110,231,255,.45);}
+    .btn.primary{
+      background:linear-gradient(135deg, rgba(110,231,255,.13), rgba(167,139,250,.13));
+      border-color:rgba(110,231,255,.35);color:#a8f3ff;
+    }
+    .btn.success{
+      background:linear-gradient(135deg, rgba(0,184,148,.13), rgba(0,160,133,.13));
+      border-color:rgba(0,184,148,.35);color:#00e6b8;
+    }
+    
+    .grid{display:grid;gap:16px;}
+    .grid-3{grid-template-columns:repeat(3,1fr);}
+    .grid-2{grid-template-columns:repeat(2,1fr);}
+    @media (max-width:1200px){.grid-3{grid-template-columns:repeat(2,1fr);}}
+    @media (max-width:768px){.grid-3,.grid-2{grid-template-columns:1fr;}}
+    
+    .card{
+      background:linear-gradient(180deg, var(--panel), var(--panel-2));
+      border:1px solid #1d2632;border-radius:var(--radius);
+      box-shadow:var(--shadow);padding:20px;
+    }
+    .card h3{margin:0 0 12px;font-size:18px;color:var(--accent);}
+    .card h4{margin:16px 0 8px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+    
+    .deduction-item{
+      border:1px solid #1d2632;border-radius:10px;padding:16px;margin-bottom:12px;
+      background:linear-gradient(135deg, rgba(15,24,35,.6), rgba(17,24,35,.8));
+    }
+    .deduction-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+    .deduction-name{font-weight:600;font-size:15px;color:var(--text);}
+    .deduction-category{
+      font-size:11px;padding:3px 8px;border-radius:999px;
+      background:#1a2332;color:var(--muted);border:1px solid #2a3a4d;
+    }
+    .deduction-description{color:var(--muted);font-size:13px;line-height:1.4;margin:8px 0;}
+    .deduction-details{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;}
+    .detail-item{font-size:12px;}
+    .detail-label{color:var(--muted);font-weight:600;}
+    .detail-value{color:var(--text);}
+    
+    .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+    .stat-card{
+      background:linear-gradient(135deg, rgba(15,24,35,.8), rgba(11,19,29,.9));
+      border:1px solid #253140;border-radius:10px;padding:16px;text-align:center;
+    }
+    .stat-number{font-size:24px;font-weight:800;color:var(--accent);margin-bottom:4px;}
+    .stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+    
+    .loading{
+      display:flex;align-items:center;justify-content:center;gap:12px;
+      padding:40px;color:var(--muted);font-size:14px;
+    }
+    .spinner{
+      width:20px;height:20px;border:2px solid #2a3a4d;
+      border-top-color:var(--accent);border-radius:50%;
+      animation:spin 1s linear infinite;
+    }
+    @keyframes spin{to{transform:rotate(360deg);}}
+    
+    .error{
+      background:linear-gradient(135deg, rgba(214,48,49,.1), rgba(192,57,43,.1));
+      border:1px solid rgba(214,48,49,.3);color:#ff9999;
+      border-radius:10px;padding:16px;margin:12px 0;
+    }
+    .success{
+      background:linear-gradient(135deg, rgba(0,184,148,.1), rgba(0,160,133,.1));
+      border:1px solid rgba(0,184,148,.3);color:#00e6b8;
+      border-radius:10px;padding:16px;margin:12px 0;
+    }
+    
+    .filter-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+    .filter-tag{
+      padding:4px 10px;border-radius:999px;font-size:12px;cursor:pointer;
+      border:1px solid #2a3a4d;background:#0f1722;color:var(--muted);
+      transition:.2s;
+    }
+    .filter-tag.active{
+      background:var(--accent);color:#0b0f14;border-color:var(--accent);
+    }
+    .filter-tag:hover{border-color:var(--accent-2);}
+    
+    .search-box{
+      width:100%;padding:12px 16px;border-radius:10px;
+      border:1px solid #253140;background:#0c141e;color:var(--text);
+      font-size:14px;outline:none;margin-bottom:16px;
+    }
+    .search-box:focus{border-color:rgba(110,231,255,.45);}
+    
+    .api-status{
+      position:fixed;top:20px;right:20px;padding:8px 12px;
+      border-radius:8px;font-size:12px;font-weight:600;z-index:1000;
+    }
+    .api-status.connected{background:var(--success);color:white;}
+    .api-status.disconnected{background:var(--error);color:white;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="title">
+        Tax Deduction Summaries 
+        <span class="badge">Professional API</span>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;">
+        <button class="btn nav" onclick="window.open('/', '_blank')" style="background:linear-gradient(135deg, rgba(0,184,148,.13), rgba(0,160,133,.13));border-color:rgba(0,184,148,.35);color:#00e6b8;">🧮 Tax Calculator</button>
+      </div>
+    </div>
+    
+    <div class="controls">
+      <div class="control-group">
+        <label>Tax Year:</label>
+        <select id="taxYear" class="select">
+          <option value="2024">2024</option>
+          <option value="2025" selected>2025</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Category:</label>
+        <select id="categoryFilter" class="select">
+          <option value="">All Categories</option>
+          <option value="business">Business</option>
+          <option value="itemized">Itemized</option>
+          <option value="above_the_line">Above the Line</option>
+          <option value="education">Education</option>
+          <option value="retirement">Retirement</option>
+        </select>
+      </div>
+      <button class="btn primary" onclick="loadDeductions()">🔄 Refresh Data</button>
+      <button class="btn success" onclick="exportSummary()">📊 Export Summary</button>
+    </div>
+    
+    <div id="apiStatus" class="api-status disconnected">API Disconnected</div>
+    
+    <div class="stats-grid" id="statsGrid" style="display:none;">
+      <div class="stat-card">
+        <div class="stat-number" id="totalDeductions">0</div>
+        <div class="stat-label">Total Deductions</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="businessCount">0</div>
+        <div class="stat-label">Business</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="itemizedCount">0</div>
+        <div class="stat-label">Itemized</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="aboveLineCount">0</div>
+        <div class="stat-label">Above the Line</div>
+      </div>
+    </div>
+    
+    <div class="card">
+      <h3>🔍 Search & Filter</h3>
+      <input type="text" id="searchBox" class="search-box" placeholder="Search deductions by name, description, or citation...">
+      <div class="filter-tags" id="filterTags"></div>
+    </div>
+    
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>📋 Deduction Directory</h3>
+        <div id="deductionsContainer">
+          <div class="loading">
+            <div class="spinner"></div>
+            Loading deduction data from API...
+          </div>
+        </div>
+      </div>
+      
+      <div class="card">
+        <h3>📊 Category Breakdown</h3>
+        <div id="categoryBreakdown">
+          <div class="loading">
+            <div class="spinner"></div>
+            Analyzing categories...
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" style="margin-top:16px;">
+      <h3>🎯 Standard Deduction Calculator</h3>
+      <div class="grid grid-3">
+        <div class="control-group">
+          <label>Filing Status:</label>
+          <select id="filingStatus" class="select">
+            <option value="single">Single</option>
+            <option value="married_filing_jointly">Married Filing Jointly</option>
+            <option value="married_filing_separately">Married Filing Separately</option>
+            <option value="head_of_household">Head of Household</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label>Age 65+ Count:</label>
+          <input type="number" id="ageCount" class="input" min="0" max="2" value="0">
+        </div>
+        <div class="control-group">
+          <label>Blind Count:</label>
+          <input type="number" id="blindCount" class="input" min="0" max="2" value="0">
+        </div>
+      </div>
+      <button class="btn primary" onclick="calculateStandardDeduction()" style="margin-top:12px;">
+        Calculate Standard Deduction
+      </button>
+      <div id="standardDeductionResult"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:5000/api';
+    let allDeductions = [];
+    let filteredDeductions = [];
+    
+    // API Status Management
+    async function checkApiStatus() {
+      try {
+        const response = await fetch(`${API_BASE}/meta`);
+        if (response.ok) {
+          document.getElementById('apiStatus').className = 'api-status connected';
+          document.getElementById('apiStatus').textContent = 'API Connected';
+          return true;
+        }
+      } catch (error) {
+        console.warn('API not available:', error);
+      }
+      document.getElementById('apiStatus').className = 'api-status disconnected';
+      document.getElementById('apiStatus').textContent = 'API Disconnected';
+      return false;
+    }
+    
+    // Load Deductions from API
+    async function loadDeductions() {
+      const container = document.getElementById('deductionsContainer');
+      const taxYear = document.getElementById('taxYear').value;
+      const category = document.getElementById('categoryFilter').value;
+      
+      container.innerHTML = '<div class="loading"><div class="spinner"></div>Loading deduction data from API...</div>';
+      
+      try {
+        let url = `${API_BASE}/deductions?year=${taxYear}`;
+        if (category) url += `&category=${category}`;
+        
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`API Error: ${response.status}`);
+        
+        const data = await response.json();
+        allDeductions = data.deductions;
+        filteredDeductions = [...allDeductions];
+        
+        displayDeductions(filteredDeductions);
+        updateStats();
+        updateCategoryBreakdown();
+        generateFilterTags();
+        
+        document.getElementById('statsGrid').style.display = 'grid';
+        
+      } catch (error) {
+        console.error('Failed to load deductions:', error);
+        container.innerHTML = `<div class="error">❌ Failed to load deductions: ${error.message}</div>`;
+      }
+    }
+    
+    // Display Deductions
+    function displayDeductions(deductions) {
+      const container = document.getElementById('deductionsContainer');
+      
+      if (deductions.length === 0) {
+        container.innerHTML = '<div class="error">No deductions found matching current filters.</div>';
+        return;
+      }
+      
+      const html = deductions.map(deduction => `
+        <div class="deduction-item">
+          <div class="deduction-header">
+            <div class="deduction-name">${deduction.name || 'Unnamed Deduction'}</div>
+            <div class="deduction-category">${deduction.category || 'general'}</div>
+          </div>
+          <div class="deduction-description">
+            ${deduction.description || 'No description available.'}
+          </div>
+          <div class="deduction-details">
+            <div class="detail-item">
+              <div class="detail-label">Citation:</div>
+              <div class="detail-value">${deduction.citation || 'Not specified'}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">Limitations:</div>
+              <div class="detail-value">${deduction.limitations?.length ? deduction.limitations.join('; ') : 'None specified'}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      
+      container.innerHTML = html;
+    }
+    
+    // Update Statistics
+    function updateStats() {
+      const stats = {
+        total: filteredDeductions.length,
+        business: filteredDeductions.filter(d => d.category === 'business').length,
+        itemized: filteredDeductions.filter(d => d.category === 'itemized').length,
+        aboveLine: filteredDeductions.filter(d => d.category === 'above_the_line').length
+      };
+      
+      document.getElementById('totalDeductions').textContent = stats.total;
+      document.getElementById('businessCount').textContent = stats.business;
+      document.getElementById('itemizedCount').textContent = stats.itemized;
+      document.getElementById('aboveLineCount').textContent = stats.aboveLine;
+    }
+    
+    // Update Category Breakdown
+    function updateCategoryBreakdown() {
+      const categories = {};
+      filteredDeductions.forEach(d => {
+        const cat = d.category || 'other';
+        categories[cat] = (categories[cat] || 0) + 1;
+      });
+      
+      const html = Object.entries(categories)
+        .sort((a, b) => b[1] - a[1])
+        .map(([category, count]) => `
+          <div class="deduction-item">
+            <div class="deduction-header">
+              <div class="deduction-name">${category.replace(/_/g, ' ').toUpperCase()}</div>
+              <div class="deduction-category">${count} items</div>
+            </div>
+            <div class="deduction-description">
+              ${Math.round((count / filteredDeductions.length) * 100)}% of total deductions
+            </div>
+          </div>
+        `).join('');
+      
+      document.getElementById('categoryBreakdown').innerHTML = html || '<div class="error">No categories found.</div>';
+    }
+    
+    // Generate Filter Tags
+    function generateFilterTags() {
+      const categories = [...new Set(allDeductions.map(d => d.category).filter(Boolean))];
+      const container = document.getElementById('filterTags');
+      
+      const html = categories.map(cat => `
+        <div class="filter-tag" onclick="toggleCategoryFilter('${cat}')" data-category="${cat}">
+          ${cat.replace(/_/g, ' ')}
+        </div>
+      `).join('');
+      
+      container.innerHTML = html;
+    }
+    
+    // Toggle Category Filter
+    function toggleCategoryFilter(category) {
+      const tag = document.querySelector(`[data-category="${category}"]`);
+      const categorySelect = document.getElementById('categoryFilter');
+      
+      if (tag.classList.contains('active')) {
+        tag.classList.remove('active');
+        categorySelect.value = '';
+      } else {
+        document.querySelectorAll('.filter-tag').forEach(t => t.classList.remove('active'));
+        tag.classList.add('active');
+        categorySelect.value = category;
+      }
+      
+      applyFilters();
+    }
+    
+    // Search and Filter
+    function applyFilters() {
+      const searchTerm = document.getElementById('searchBox').value.toLowerCase();
+      const selectedCategory = document.getElementById('categoryFilter').value;
+      
+      filteredDeductions = allDeductions.filter(deduction => {
+        const matchesSearch = !searchTerm || 
+          (deduction.name && deduction.name.toLowerCase().includes(searchTerm)) ||
+          (deduction.description && deduction.description.toLowerCase().includes(searchTerm)) ||
+          (deduction.citation && deduction.citation.toLowerCase().includes(searchTerm));
+          
+        const matchesCategory = !selectedCategory || deduction.category === selectedCategory;
+        
+        return matchesSearch && matchesCategory;
+      });
+      
+      displayDeductions(filteredDeductions);
+      updateStats();
+      updateCategoryBreakdown();
+    }
+    
+    // Calculate Standard Deduction
+    async function calculateStandardDeduction() {
+      const resultContainer = document.getElementById('standardDeductionResult');
+      const filingStatus = document.getElementById('filingStatus').value;
+      const ageCount = parseInt(document.getElementById('ageCount').value) || 0;
+      const blindCount = parseInt(document.getElementById('blindCount').value) || 0;
+      const taxYear = document.getElementById('taxYear').value;
+      
+      resultContainer.innerHTML = '<div class="loading"><div class="spinner"></div>Calculating...</div>';
+      
+      try {
+        const payload = {
+          filing_status: filingStatus,
+          taxpayer_age_65_or_older: Math.min(ageCount, 1),
+          spouse_age_65_or_older: Math.max(0, ageCount - 1),
+          taxpayer_blind: Math.min(blindCount, 1),
+          spouse_blind: Math.max(0, blindCount - 1),
+          tax_year: parseInt(taxYear)
+        };
+        
+        const response = await fetch(`${API_BASE}/calculate/standard-deduction`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        
+        if (!response.ok) throw new Error(`API Error: ${response.status}`);
+        
+        const data = await response.json();
+        
+        resultContainer.innerHTML = `
+          <div class="success">
+            <strong>📊 Standard Deduction Result</strong><br>
+            Filing Status: ${filingStatus.replace(/_/g, ' ')}<br>
+            Tax Year: ${taxYear}<br>
+            <strong>Amount: $${data.standard_deduction.toLocaleString()}</strong>
+          </div>
+        `;
+        
+      } catch (error) {
+        console.error('Standard deduction calculation failed:', error);
+        resultContainer.innerHTML = `<div class="error">❌ Calculation failed: ${error.message}</div>`;
+      }
+    }
+    
+    // Export Summary
+    function exportSummary() {
+      const taxYear = document.getElementById('taxYear').value;
+      const summary = {
+        generated_at: new Date().toISOString(),
+        tax_year: taxYear,
+        total_deductions: filteredDeductions.length,
+        categories: {},
+        deductions: filteredDeductions.map(d => ({
+          name: d.name,
+          category: d.category,
+          description: d.description,
+          citation: d.citation,
+          limitations: d.limitations
+        }))
+      };
+      
+      // Count by category
+      filteredDeductions.forEach(d => {
+        const cat = d.category || 'other';
+        summary.categories[cat] = (summary.categories[cat] || 0) + 1;
+      });
+      
+      const blob = new Blob([JSON.stringify(summary, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `deduction_summary_${taxYear}_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+    
+    // Event Listeners
+    document.getElementById('searchBox').addEventListener('input', applyFilters);
+    document.getElementById('categoryFilter').addEventListener('change', applyFilters);
+    document.getElementById('taxYear').addEventListener('change', () => {
+      loadDeductions();
+    });
+    
+    // Initialize
+    async function init() {
+      await checkApiStatus();
+      await loadDeductions();
+      
+      // Check API status periodically
+      setInterval(checkApiStatus, 30000);
+    }
+    
+    init();
+  </script>
+</body>
+</html>

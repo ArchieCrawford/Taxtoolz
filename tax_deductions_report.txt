@@ -1,0 +1,29 @@
+TAX DEDUCTIONS DATABASE SUMMARY
+==================================================
+Report generated: 2025-11-02 17:36:00
+
+STANDARD DEDUCTIONS (2024)
+------------------------------
+Federal - single: $14,600
+Federal - married_filing_separately: $14,600
+Federal - married_filing_jointly_or_qss: $29,200
+Federal - head_of_household: $21,900
+
+Georgia - single: $12,000
+Georgia - head_of_household: $12,000
+Georgia - married_filing_separately: $12,000
+Georgia - married_filing_jointly: $24,000
+Georgia - qualifying_surviving_spouse: $12,000
+
+ITEMIZED DEDUCTION CATEGORIES
+-----------------------------------
+Medical Dental: available
+  Limitations: Only amounts exceeding 7.5% of AGI are deductible
+State Local Taxes: available
+  Cap: $10,000
+Mortgage Interest: available
+  Limitations: Debt limits apply to mortgages taken after 12/15/2017
+Charitable Contributions: available
+Business Expenses: suspended
+Casualty Theft: available
+Miscellaneous: mostly_suspended

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tax Calculator — Pro Drop‑In (with W‑2 upload, Save/Load, Crypto, References)</title>
+  <style>
+    :root{
+      --bg:#0b0f14; --panel:#111823; --panel-2:#0f1722;
+      --accent:#6ee7ff; --accent-2:#a78bfa; --text:#e5eef7; --muted:#9bb0c3;
+      --radius:14px; --shadow:0 6px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.03);
+    }
+    html,body{height:100%} body{margin:0;background:
+      radial-gradient(1200px 800px at 120% -10%, rgba(103,232,249,.08), transparent 60%),
+      radial-gradient(1400px 900px at -10% 120%, rgba(167,139,250,.08), transparent 55%), var(--bg);
+      color:var(--text); font:14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell;
+    }
+    .app-wrap{max-width:1200px;margin:32px auto 64px;padding:0 16px;}
+    .app-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;}
+    .title{font-size:24px;font-weight:700;letter-spacing:.2px;display:flex;gap:10px;align-items:center;}
+    .badge{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;
+      background:linear-gradient(135deg, rgba(110,231,255,.18), rgba(167,139,250,.18));
+      color:var(--accent);border:1px solid rgba(110,231,255,.35);}
+    .constant-bar{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;}
+    .constant-pill{background:var(--panel); border:1px solid #1d2632; border-radius:999px; padding:6px 10px; box-shadow:var(--shadow);}
+
+    .app-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px;}
+    .app-tab-btn{appearance:none;border:1px solid #1d2632;outline:none;
+      background:linear-gradient(180deg, var(--panel), var(--panel-2));
+      color:var(--text);padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600;letter-spacing:.2px;box-shadow:var(--shadow);transition:.2s;
+    }
+    .app-tab-btn[aria-selected="true"]{border-color: rgba(110,231,255,.45);
+      box-shadow:0 10px 24px rgba(110,231,255,.12), inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .app-tabpanels{margin-top:8px}.app-tabpanel{display:none}.app-tabpanel.active{display:block}
+
+    .grid{display:grid;gap:14px;grid-template-columns:repeat(12,1fr)} .col-6{grid-column:span 6} .col-12{grid-column:span 12}
+    @media (max-width:920px){.col-6{grid-column:span 12}}
+    .card{background:linear-gradient(180deg, var(--panel), var(--panel-2)); border:1px solid #1d2632; border-radius:var(--radius); box-shadow:var(--shadow); padding:16px;}
+    .card h3{margin:0 0 10px;font-size:16px}.subtle{color:var(--muted);font-size:12px}
+    .field{display:grid;grid-template-columns:1fr 160px;align-items:center;gap:10px}.field+.field{margin-top:10px}
+    .field input[type="number"], .field input[type="text"], .field select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #253140;background:#0c141e;color:var(--text);outline:none}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border-radius:10px;border:1px solid #223044;background:#0f1823;color:var(--text);font-weight:600;cursor:pointer;box-shadow:var(--shadow)}
+    .btn.primary{background:linear-gradient(135deg, rgba(110,231,255,.13), rgba(167,139,250,.13));border-color:rgba(110,231,255,.35);color:#a8f3ff}
+    .btn.professional{background:linear-gradient(135deg, rgba(225,112,85,.13), rgba(214,48,49,.13));border-color:rgba(225,112,85,.35);color:#ffb3a8}
+    .btn-row{display:flex;gap:10px;flex-wrap:wrap}
+    
+    /* PDF Status Styles */
+    .pdf-status{padding:12px;border-radius:8px;margin:8px 0;font-size:13px;font-weight:600;}
+    .pdf-processing{background:linear-gradient(135deg, #1a2332, #0f1722);border:1px solid #2a3a4d;color:#74b9ff;animation:pulse 2s infinite}
+    .pdf-error{background:linear-gradient(135deg, #d63031, #b2190e);color:white}
+    @keyframes pulse{0%{opacity:1}50%{opacity:0.7}100%{opacity:1}}
+    .kpis{display:flex;gap:12px;flex-wrap:wrap}.kpi{flex:1 1 200px;min-width:200px;background:linear-gradient(180deg, var(--panel), var(--panel-2));border:1px solid #1d2632;border-radius:14px;padding:14px;box-shadow:var(--shadow)}.kpi .label{color:var(--muted);font-size:12px}.kpi .value{font-size:22px;font-weight:800;letter-spacing:.3px}
+    .forms-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .form-preview{background:#0b131d;border:1px dashed #274057;border-radius:12px;padding:16px}
+    .empty{color:var(--muted);padding:16px;border:1px dashed #2a3a4d;border-radius:12px;background:#0b131d}
+    table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:8px 10px;border-bottom:1px solid #223044;text-align:left} th{color:#b8c9db}
+    code{background:#0b131d;border:1px solid #223044;padding:2px 6px;border-radius:6px;color:#9ad7ff}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2a3a4d;background:#0c141e;color:#bcd3e8;font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="app-wrap" id="app">
+    <div class="app-header">
+      <div class="title">Tax Calculator <span class="badge">Pro • Restored Features</span></div>
+      <div style="display:flex;gap:12px;align-items:center;">
+        <button class="btn nav" onclick="window.open('/deductions', '_blank')" style="background:linear-gradient(135deg, rgba(0,184,148,.13), rgba(0,160,133,.13));border-color:rgba(0,184,148,.35);color:#00e6b8;">📋 Deduction Summaries</button>
+        <div class="constant-bar" id="constantBar"></div>
+      </div>
+    </div>
+
+    <div class="app-tabs" role="tablist" aria-label="Calculator Tabs">
+      <button class="app-tab-btn" role="tab" id="tab-data" aria-selected="true" aria-controls="panel-data">Data & Files</button>
+      <button class="app-tab-btn" role="tab" id="tab-simple" aria-selected="false" aria-controls="panel-simple">Simple</button>
+      <button class="app-tab-btn" role="tab" id="tab-business" aria-selected="false" aria-controls="panel-business">Business</button>
+      <button class="app-tab-btn" role="tab" id="tab-investment" aria-selected="false" aria-controls="panel-investment">Investments</button>
+      <button class="app-tab-btn" role="tab" id="tab-forms" aria-selected="false" aria-controls="panel-forms">Forms & Reports</button>
+    </div>
+
+    <div class="app-tabpanels">
+      <!-- DATA & FILES -->
+      <section class="app-tabpanel active" role="tabpanel" id="panel-data" aria-labelledby="tab-data">
+        <div class="grid">
+          <div class="col-6">
+            <div class="card">
+              <h3>W‑2 Upload / Manage</h3>
+              <p class="subtle">Upload CSV, JSON, or PDF W‑2 files. CSV headers: <code>employer,wages,federal_withholding,social_security,medicare</code>. PDF files will be automatically processed using OCR.</p>
+              <div class="btn-row" style="margin-bottom:10px">
+                <input id="w2_file" type="file" accept=".csv,.json,.pdf" style="display:none">
+                <button class="btn" id="btn-w2-upload">Upload W‑2 Files</button>
+                <button class="btn primary" id="btn-w2-pdf">📄 Upload PDF W‑2</button>
+                <button class="btn" id="btn-w2-add">Add W‑2 Manually</button>
+                <button class="btn" id="btn-w2-clear">Clear W‑2s</button>
+              </div>
+              <div id="w2_table_wrap" class="empty">No W‑2s loaded.</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="card">
+              <h3>Save / Load</h3>
+              <p class="subtle">Save your current inputs and W‑2s to a JSON file, or load a file you saved earlier.</p>
+              <div class="btn-row">
+                <button class="btn primary" id="btn-save-file">Save to File</button>
+                <input id="load_file" type="file" accept=".json" style="display:none">
+                <button class="btn" id="btn-load-file">Load from File</button>
+                <button class="btn" id="btn-save-local">Save to Browser</button>
+                <button class="btn" id="btn-load-local">Load from Browser</button>
+                <button class="btn" id="btn-clear-local">Clear Browser Save</button>
+              </div>
+              <p id="save_status" class="subtle" style="margin-top:10px"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SIMPLE -->
+      <section class="app-tabpanel" role="tabpanel" id="panel-simple" aria-labelledby="tab-simple">
+        <div class="grid">
+          <div class="col-6">
+            <div class="card">
+              <h3>Filing Profile</h3>
+              <div class="field">
+                <label for="tax_year">Tax Year</label>
+                <select id="tax_year">
+                  <option value="2024">2024</option>
+                  <option value="2025" selected>2025</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="filing_status">Filing Status</label>
+                <select id="filing_status">
+                  <option value="single">Single</option>
+                  <option value="married_joint">Married Filing Jointly</option>
+                  <option value="married_separate">Married Filing Separately</option>
+                  <option value="head">Head of Household</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="dependents">Dependents (Count)</label>
+                <input id="dependents" type="number" min="0" step="1" value="0">
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Income</h3>
+              <div class="field">
+                <label for="w2_wages">W‑2 Wages (auto‑adds from uploads)</label>
+                <input id="w2_wages" type="number" min="0" step="0.01" value="0">
+              </div>
+              <div class="field">
+                <label for="other_income">Other Income</label>
+                <input id="other_income" type="number" min="0" step="0.01" value="0">
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6">
+            <div class="card">
+              <h3>Adjustments — Retirement & Health</h3>
+              <div class="field">
+                <label for="ira_contributions">Traditional IRA Contributions</label>
+                <input id="ira_contributions" type="number" min="0" step="0.01" value="0">
+              </div>
+              <div class="field">
+                <label for="hsa_contributions">HSA Contributions</label>
+                <input id="hsa_contributions" type="number" min="0" step="0.01" value="0">
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Deductions</h3>
+              <div class="field">
+                <label for="itemized_deductions">Itemized Deductions (Sched A)</label>
+                <input id="itemized_deductions" type="number" min="0" step="0.01" value="0">
+              </div>
+              <div class="field">
+                <label for="child_tax_credit">Child Tax Credit (total)</label>
+                <input id="child_tax_credit" type="number" min="0" step="0.01" value="0">
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <div class="card">
+              <div class="btn-row">
+                <button class="btn primary" id="btn-calc">Calculate</button>
+                <button class="btn" id="btn-reset">Reset</button>
+              </div>
+              <div class="kpis" style="margin-top:12px">
+                <div class="kpi"><div class="label">Adjusted Gross Income (AGI)</div><div class="value" id="kpi-agi">$0</div></div>
+                <div class="kpi"><div class="label">Taxable Income</div><div class="value" id="kpi-taxable">$0</div></div>
+                <div class="kpi"><div class="label">Estimated Federal Tax</div><div class="value" id="kpi-tax">$0</div></div>
+                <div class="kpi"><div class="label">Refund / Balance Due</div><div class="value" id="kpi-refund">$0</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BUSINESS -->
+      <section class="app-tabpanel" role="tabpanel" id="panel-business" aria-labelledby="tab-business">
+        <div class="grid">
+          <div class="col-6">
+            <div class="card">
+              <h3>Schedule C — Income & Expenses</h3>
+              <div class="field"><label for="sched_c_income">Business Gross Income</label><input id="sched_c_income" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="sched_c_expenses">Deductible Expenses</label><input id="sched_c_expenses" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="business_miles">Business Miles</label><input id="business_miles" type="number" min="0" step="1" value="0"></div>
+              <p class="subtle">Mileage uses a single source-of-truth rate constant.</p>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="card">
+              <h3>QBI (199A) — Quick Estimate</h3>
+              <div class="field"><label for="is_sstb">Specified Service?</label><select id="is_sstb"><option value="no" selected>No</option><option value="yes">Yes</option></select></div>
+              <div class="field"><label for="qbi_wages">W‑2 Wages Paid</label><input id="qbi_wages" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="qbi_property">UBIA of Property</label><input id="qbi_property" type="number" min="0" step="0.01" value="0"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- INVESTMENT (with crypto) -->
+      <section class="app-tabpanel" role="tabpanel" id="panel-investment" aria-labelledby="tab-investment">
+        <div class="grid">
+          <div class="col-6">
+            <div class="card">
+              <h3>Capital Gains (incl. Crypto)</h3>
+              <div class="field"><label for="ltcg">Long‑Term Gains</label><input id="ltcg" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="stcg">Short‑Term Gains</label><input id="stcg" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="crypto_ltcg">Crypto LTCG</label><input id="crypto_ltcg" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="crypto_stcg">Crypto STCG</label><input id="crypto_stcg" type="number" min="0" step="0.01" value="0"></div>
+              <p class="subtle">Upload aggregator CSV later; for now enter totals. Short‑term taxed as ordinary income; long‑term uses LTCG rates.</p>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="card">
+              <h3>Crypto Ordinary Income</h3>
+              <div class="field"><label for="crypto_staking">Staking/Yield Income</label><input id="crypto_staking" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="crypto_airdrops">Airdrops</label><input id="crypto_airdrops" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="crypto_mining">Mining Income</label><input id="crypto_mining" type="number" min="0" step="0.01" value="0"></div>
+              <p class="subtle">These are generally ordinary income at FMV when received.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FORMS & REPORTS -->
+      <section class="app-tabpanel" role="tabpanel" id="panel-forms" aria-labelledby="tab-forms">
+        <div class="card">
+          <h3>Forms & Reports</h3>
+          <div class="forms-toolbar">
+            <button class="btn" data-form="f1040">Form 1040</button>
+            <button class="btn" data-form="schedule-a">Schedule A</button>
+            <button class="btn" data-form="schedule-c">Schedule C</button>
+            <button class="btn" data-form="schedule-d">Schedule D</button>
+            <button class="btn" data-form="form-8960">Form 8960 (NIIT)</button>
+            <span class="pill">Advanced</span>
+            <button class="btn primary" data-form="schedule-e">Schedule E</button>
+            <button class="btn primary" data-form="form-1116">Form 1116</button>
+            <button class="btn primary" data-form="form-2555">Form 2555</button>
+            <button class="btn primary" data-form="form-8839">Form 8839</button>
+            <button class="btn primary" data-form="form-5695">Form 5695</button>
+            <button class="btn primary" data-form="form-8936">Form 8936</button>
+            <button class="btn primary" data-form="schedule-f">Schedule F</button>
+            <button class="btn primary" data-form="form-8962">Form 8962</button>
+            <button class="btn primary" data-form="form-8889">Form 8889</button>
+            <span class="pill">Reports</span>
+            <button class="btn" data-form="deduction-rationale">Deduction Rationale + References</button>
+          </div>
+          <div id="formsOutput" class="empty">Run a calculation first, then choose a form or report.</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // ======= Constants =======
+    const CONSTANTS = {
+      STD_MILEAGE_RATE_2024: 0.67,
+      STD_MILEAGE_RATE_2025: 0.70,
+      get STD_MILEAGE_RATE(){
+        const y = Number(document.getElementById('tax_year')?.value || 2025);
+        return y === 2024 ? this.STD_MILEAGE_RATE_2024 : this.STD_MILEAGE_RATE_2025;
+      },
+      STD_DED: {
+        2024: { single:14600, married_joint:29200, married_separate:14600, head:21900 },
+        2025: { single:15000, married_joint:30000, married_separate:15000, head:22500 }
+      }
+    };
+
+    const el = (id)=>document.getElementById(id);
+    const money = (n)=>Number.isFinite(n) ? n.toLocaleString(undefined, {style:'currency', currency:'USD'}) : '-';
+    const num = (v)=>{ const n = typeof v==='number'? v : parseFloat((v||'').toString().replace(/,/g,'')); return Number.isFinite(n)? n : 0; };
+
+    // UI
+    (function setupTabs(){
+      const tabs = Array.from(document.querySelectorAll('.app-tab-btn'));
+      const panels = { 'tab-data':'panel-data','tab-simple':'panel-simple','tab-business':'panel-business','tab-investment':'panel-investment','tab-forms':'panel-forms' };
+      tabs.forEach(btn=> btn.addEventListener('click', ()=>{
+        tabs.forEach(b=>b.setAttribute('aria-selected','false'));
+        btn.setAttribute('aria-selected','true');
+        Object.values(panels).forEach(id=>document.getElementById(id).classList.remove('active'));
+        document.getElementById(panels[btn.id]).classList.add('active');
+      }));
+    })();
+
+    function renderConstants(){
+      const bar = el('constantBar');
+      const y = el('tax_year')?.value || '2025';
+      bar.innerHTML = [
+        `<span class="constant-pill">Year: <strong>${y}</strong></span>`,
+        `<span class="constant-pill">Std. Mileage Rate: <strong>${CONSTANTS.STD_MILEAGE_RATE.toFixed(2)}</strong></span>`
+      ].join('');
+    }
+
+    // ===== W-2 state & helpers =====
+    let W2S = []; // {employer,wages,withheld,ss,medi}
+
+    function w2Table(){
+      if(!W2S.length) return '<div class="empty">No W‑2s loaded.</div>';
+      const rows = W2S.map((w,i)=>`<tr><td>${i+1}</td><td>${w.employer||'-'}</td><td>${money(w.wages)}</td><td>${money(w.withheld)}</td><td>${money(w.ss)}</td><td>${money(w.medi)}</td><td><button class="btn" data-del="${i}">Remove</button></td></tr>`).join('');
+      return `<table><thead><tr><th>#</th><th>Employer</th><th>Wages</th><th>Fed WH</th><th>SS</th><th>Medicare</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+    }\n    function refreshW2(){\n      const wrap = el('w2_table_wrap');\n      wrap.innerHTML = w2Table();\n      wrap.querySelectorAll('[data-del]').forEach(btn=> btn.addEventListener('click', ()=>{ W2S.splice(Number(btn.getAttribute('data-del')),1); refreshW2(); mergeW2IntoInputs(); }));\n      mergeW2IntoInputs();\n    }\n    function mergeW2IntoInputs(){\n      const totalWages = W2S.reduce((a,b)=>a + num(b.wages), 0);\n      const totalWH = W2S.reduce((a,b)=>a + num(b.withheld), 0);\n      el('w2_wages').value = totalWages.toFixed(2);\n      // We don't yet have a separate withholding input block; reflect in refund calc\n      state.W2_withholding = totalWH;\n    }\n\n    // ===== Save/Load =====\n    const state = { W2_withholding:0 };\n    function collectInputs(){\n      return {\n        year: el('tax_year')? Number(el('tax_year').value):2025,\n        filing: el('filing_status')?.value || 'single',\n        deps: num(el('dependents')?.value),\n        w2_wages: num(el('w2_wages')?.value),\n        other_income: num(el('other_income')?.value),\n        ira: num(el('ira_contributions')?.value),\n        hsa: num(el('hsa_contributions')?.value),\n        itemized: num(el('itemized_deductions')?.value),\n        ctc: num(el('child_tax_credit')?.value),\n        sched_c_income: num(el('sched_c_income')?.value),\n        sched_c_expenses: num(el('sched_c_expenses')?.value),\n        business_miles: num(el('business_miles')?.value),\n        ltcg: num(el('ltcg')?.value), stcg: num(el('stcg')?.value),\n        crypto_ltcg: num(el('crypto_ltcg')?.value), crypto_stcg: num(el('crypto_stcg')?.value),\n        crypto_staking: num(el('crypto_staking')?.value), crypto_airdrops: num(el('crypto_airdrops')?.value), crypto_mining: num(el('crypto_mining')?.value),\n        W2S,\n      };\n    }\n    function applyInputs(d){\n      const set = (id,v)=>{ const e=el(id); if(e) e.value = (typeof v==='number'? v : (v||0)).toString(); };\n      if(d.year) set('tax_year', d.year);\n      if(d.filing) { const e=el('filing_status'); if(e) e.value = d.filing; }\n      set('dependents', d.deps);\n      set('w2_wages', d.w2_wages); set('other_income', d.other_income);\n      set('ira_contributions', d.ira); set('hsa_contributions', d.hsa);\n      set('itemized_deductions', d.itemized); set('child_tax_credit', d.ctc);\n      set('sched_c_income', d.sched_c_income); set('sched_c_expenses', d.sched_c_expenses); set('business_miles', d.business_miles);\n      set('ltcg', d.ltcg); set('stcg', d.stcg);\n      set('crypto_ltcg', d.crypto_ltcg); set('crypto_stcg', d.crypto_stcg);\n      set('crypto_staking', d.crypto_staking); set('crypto_airdrops', d.crypto_airdrops); set('crypto_mining', d.crypto_mining);\n      W2S = Array.isArray(d.W2S)? d.W2S : [];\n      refreshW2();\n      renderConstants();\n    }\n    function download(filename, text){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text],{type:'application/json'})); a.download = filename; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 5000); }\n\n    // ===== Calculation =====\n    function getResults(){\n      const d = collectInputs();\n      const mileageDeduction = d.business_miles * CONSTANTS.STD_MILEAGE_RATE;\n      const schedCNet = Math.max(0, d.sched_c_income - d.sched_c_expenses - mileageDeduction);\n      const capGains = (d.ltcg + d.stcg) + (d.crypto_ltcg + d.crypto_stcg);\n      const cryptoOrdinary = d.crypto_staking + d.crypto_airdrops + d.crypto_mining;\n      const grossIncome = d.w2_wages + d.other_income + schedCNet + cryptoOrdinary + capGains; // demo: treating gains into gross\n      const adjustments = d.ira + d.hsa;\n      const agi = Math.max(0, grossIncome - adjustments);\n      const stdDed = CONSTANTS.STD_DED[d.year]?.[d.filing] ?? 15000;\n      const useItemized = d.itemized > stdDed;\n      const deduction = useItemized ? d.itemized : stdDed;\n      const taxableIncome = Math.max(0, agi - deduction);\n\n      function roughTax(income){\n        const b = [ [11000,.10],[44725,.12],[95375,.22],[182100,.24],[231250,.32],[578125,.35],[Infinity,.37] ];\n        let tax=0, prev=0; for(const [limit,rate] of b){ const amt=Math.min(income,limit)-prev; if(amt>0){tax+=amt*rate; prev=limit;} if(income<=limit) break; } return Math.max(0,tax);\n      }\n      const estTax = roughTax(taxableIncome);\n      const afterCredits = Math.max(0, estTax - d.ctc);\n      const refund = (state.W2_withholding||0) - afterCredits;\n\n      return { ...d, mileageDeduction, schedCNet, capGains, cryptoOrdinary, grossIncome, agi, stdDed, useItemized, deduction, taxableIncome, estTax, taxAfterCredits: afterCredits, refund };\n    }\n    function updateKpis(r){ el('kpi-agi').textContent=money(r.agi); el('kpi-taxable').textContent=money(r.taxableIncome); el('kpi-tax').textContent=money(r.taxAfterCredits); el('kpi-refund').textContent = (r.refund>=0? '+' : '') + money(r.refund); }\n\n    // ===== Forms (same scheme + new report) =====\n    const formsOutput = document.getElementById('formsOutput');\n    function line(label, value){ return `<div style=\"display:flex;justify-content:space-between;gap:12px\"><span>${label}</span><strong>${value}</strong></div>`; }\n    function header(t, s='Preview'){ return `<h3 style=\"margin:0 0 8px\">${t}</h3><div class=\"subtle\" style=\"margin-bottom:12px\">${s}</div>`; }\n\n    function generateForm(key){\n      const r = getResults(); updateKpis(r);\n      switch(key){\n        case 'f1040': return render1040(r);\n        case 'schedule-a': return renderScheduleA(r);\n        case 'schedule-c': return renderScheduleC(r);\n        case 'schedule-d': return renderScheduleD(r);\n        case 'form-8960': return render8960(r);\n        case 'schedule-e': return stub('Schedule E','Supplemental Income');\n        case 'form-1116': return stub('Form 1116','Foreign Tax Credit');\n        case 'form-2555': return stub('Form 2555','Foreign Earned Income Exclusion');\n        case 'form-8839': return stub('Form 8839','Qualified Adoption Expenses');\n        case 'form-5695': return stub('Form 5695','Residential Energy Credits');\n        case 'form-8936': return stub('Form 8936','Clean Vehicle Credit');\n        case 'schedule-f': return stub('Schedule F','Farming');\n        case 'form-8962': return stub('Form 8962','Premium Tax Credit');\n        case 'form-8889': return stub('Form 8889','Health Savings Accounts');\n        case 'deduction-rationale': return renderRationale(r);\n        default: formsOutput.innerHTML = '<div class=\"empty\">Form not implemented.</div>';\n      }\n    }\n\n    function render1040(r){\n      formsOutput.innerHTML = `\n        <div class=\"form-preview\">\n          ${header('Form 1040','Simplified demo display')}\n          ${line('Filing Status', r.filing)}\n          ${line('Dependents', r.deps)}\n          <hr style=\"border:none;border-top:1px solid #223044;margin:10px 0\">\n          ${line('W-2 Wages', money(r.w2_wages))}\n          ${line('Other Income', money(r.other_income))}\n          ${line('Schedule C Net', money(r.schedCNet))}\n          ${line('Crypto Ordinary', money(r.cryptoOrdinary))}\n          ${line('Capital Gains (incl. crypto)', money(r.capGains))}\n          ${line('Gross Income', money(r.grossIncome))}\n          ${line('Adjustments (IRA+HSA)', money(r.ira + r.hsa))}\n          ${line('AGI', money(r.agi))}\n          ${line(r.useItemized ? 'Itemized Deductions' : 'Standard Deduction', money(r.deduction))}\n          ${line('Taxable Income', money(r.taxableIncome))}\n          ${line('Tax (est.)', money(r.estTax))}\n          ${line('Child Tax Credit', money(r.ctc))}\n          ${line('Tax After Credits', money(r.taxAfterCredits))}\n          ${line('W-2 Withholding (from uploads)', money(state.W2_withholding||0))}\n          <hr style=\"border:none;border-top:1px solid #223044;margin:10px 0\">\n          ${line('Refund / (Amount Due)', (r.refund>=0? '+' : '') + money(r.refund))}\n        </div>`;\n    }\n    function renderScheduleA(r){ formsOutput.innerHTML = `<div class=\"form-preview\">${header('Schedule A','Itemized (entered amount)')}${line('Itemized Deductions', money(r.itemized))}${line('Used Instead of Standard?', r.useItemized?'Yes':'No')}</div>`; }\n    function renderScheduleC(r){ formsOutput.innerHTML = `<div class=\"form-preview\">${header('Schedule C','Business summary')}${line('Gross Income', money(r.sched_c_income))}${line('Expenses', money(r.sched_c_expenses))}${line('Mileage ('+CONSTANTS.STD_MILEAGE_RATE.toFixed(2)+'/mi)', money(r.mileageDeduction))}<hr style=\"border:none;border-top:1px solid #223044;margin:10px 0\">${line('Net Profit (est.)', money(r.schedCNet))}</div>`; }\n    function renderScheduleD(r){ formsOutput.innerHTML = `<div class=\"form-preview\">${header('Schedule D','Capital Gains summary')}${line('Short‑Term Gains (incl. crypto)', money(r.stcg + r.crypto_stcg))}${line('Long‑Term Gains (incl. crypto)', money(r.ltcg + r.crypto_ltcg))}${line('Total', money(r.capGains))}</div>`; }\n    function render8960(r){ const nii = num(el('net_investment_income')?.value)|| (r.ltcg + r.stcg + r.crypto_ltcg + r.crypto_stcg); const thr = (r.filing==='married_joint')? 250000 : (r.filing==='head'? 200000 : 200000); const excess = Math.max(0, r.agi - thr); const base = Math.min(nii, excess); const niit = base*0.038; formsOutput.innerHTML = `<div class=\"form-preview\">${header('Form 8960 (NIIT)','Demo logic')} ${line('NII', money(nii))}${line('MAGI Threshold', money(thr))}${line('AGI', money(r.agi))}${line('Lesser(NII, Excess MAGI)', money(base))}<hr style=\"border:none;border-top:1px solid #223044;margin:10px 0\">${line('NIIT (3.8%)', money(niit))}</div>`; }\n    function stub(t,s){ formsOutput.innerHTML = `<div class=\"form-preview\">${header(t, s)}<div class=\"subtle\">Operational stub. Lines will populate as we wire calculations.</div></div>`; }\n\n    // ===== Deduction Rationale Report =====\n    const REF = {\n      standard: { title:'Standard Deduction', refs:['Pub 501 (Dependents, Standard Deduction)'] },\n      itemized: { title:'Itemized Deductions', refs:['Schedule A Instructions','Pub 17 (Individual Tax Guide)'] },\n      ira:      { title:'Traditional IRA Deduction', refs:['Pub 590‑A (Contributions to IRAs)'] },\n      hsa:      { title:'HSA Above‑the‑Line Deduction', refs:['Pub 969 (HSAs and Other Tax‑Favored Health Plans)'] },\n      mileage:  { title:'Business Mileage Deduction', refs:['Pub 463 (Travel, Gift, and Car Expenses)'] },\n      qbi:      { title:'Qualified Business Income (199A)', refs:['Form 8995/8995‑A Instructions'] }\n    };\n    function renderRationale(r){\n      const rows = [];\n      if(r.useItemized) rows.push({k:'itemized', amount:r.itemized, why:'You entered itemized deductions greater than the standard deduction.'});\n      else rows.push({k:'standard', amount:r.stdDed, why:'Standard deduction exceeded your itemized amount.'});\n      if(r.ira>0) rows.push({k:'ira', amount:r.ira, why:'Traditional IRA contributions reduce AGI if eligible.'});\n      if(r.hsa>0) rows.push({k:'hsa', amount:r.hsa, why:'HSA contributions are above‑the‑line deductions.'});\n      if(r.business_miles>0) rows.push({k:'mileage', amount:r.mileageDeduction, why:'Standard mileage rate applied to business miles.'});\n      // QBI not computed here fully, but we acknowledge if Schedule C positive\n      if(r.schedCNet>0) rows.push({k:'qbi', amount: r.schedCNet*0.20, why:'Potential 20% deduction of qualified business income (subject to limits).'});\n\n      const list = rows.map(x=>{\n        const meta = REF[x.k];\n        const refs = meta?.refs?.map(s=>`<li>${s}</li>`).join('') || '';\n        return `<tr><td>${meta?.title||x.k}</td><td>${money(x.amount)}</td><td>${x.why}</td><td><ul style=\"margin:0 0 0 18px\">${refs}</ul></td></tr>`;\n      }).join('');\n\n      formsOutput.innerHTML = `<div class=\"form-preview\">${header('Deduction Rationale','Why these deductions were used (informational)')}<table><thead><tr><th>Deduction</th><th>Amount</th><th>Reason</th><th>References</th></tr></thead><tbody>${list||'<tr><td colspan=\"4\">No deductions applied.</td></tr>'}</tbody></table><div class=\"subtle\" style=\"margin-top:10px\">References are informational and point to common IRS publications for these topics.</div></div>`;\n    }\n\n    // ===== Events =====\n    document.getElementById('tax_year')?.addEventListener('change', renderConstants);\n    document.getElementById('btn-calc').addEventListener('click', ()=>{ const r=getResults(); updateKpis(r); formsOutput.innerHTML = '<div class=\"empty\">Select a form or report.</div>'; });\n    document.getElementById('btn-reset').addEventListener('click', ()=>{ document.querySelectorAll('input[type=\"number\"]').forEach(i=>i.value=0); W2S=[]; refreshW2(); updateKpis(getResults()); formsOutput.innerHTML = '<div class=\"empty\">Inputs were reset.</div>'; });\n    document.querySelectorAll('[data-form]').forEach(btn=> btn.addEventListener('click', ()=> generateForm(btn.getAttribute('data-form'))));\n\n    // W‑2 Buttons\n    document.getElementById('btn-w2-upload').addEventListener('click', ()=> el('w2_file').click());\n    document.getElementById('w2_file').addEventListener('change', async (e)=>{\n      const file = e.target.files[0]; if(!file) return;\n      const text = await file.text();\n      try{\n        let rows=[];\n        if(file.name.toLowerCase().endsWith('.json')){\n          rows = JSON.parse(text);\n        }else{\n          rows = parseCSV(text);\n        }\n        const norm = rows.map(r=>({\n          employer: r.employer||r.Employer||r.company||'',\n          wages: num(r.wages||r.Wages||r.box1||r.box_1||0),\n          withheld: num(r.federal_withholding||r.fed_withholding||r.fedwh||r.box2||0),\n          ss: num(r.social_security||r.ss||r.box4||0),\n          medi: num(r.medicare||r.box6||0)\n        })).filter(x=>x.wages>0);\n        W2S = W2S.concat(norm);\n        refreshW2();\n      }catch(err){ alert('Could not parse file. Ensure CSV headers employer,wages,federal_withholding,social_security,medicare'); }\n      e.target.value = '';\n    });\n    document.getElementById('btn-w2-add').addEventListener('click', ()=>{\n      const employer = prompt('Employer name?')||'';\n      const wages = Number(prompt('Wages (Box 1)?')||'0');\n      const withheld = Number(prompt('Federal withholding (Box 2)?')||'0');\n      const ss = Number(prompt('Social Security (Box 4)?')||'0');\n      const medi = Number(prompt('Medicare (Box 6)?')||'0');\n      W2S.push({employer, wages, withheld, ss, medi}); refreshW2();\n    });\n    document.getElementById('btn-w2-clear').addEventListener('click', ()=>{ W2S=[]; refreshW2(); });\n\n    // Save/Load Buttons\n    document.getElementById('btn-save-file').addEventListener('click', ()=>{\n      const payload = collectInputs(); payload._meta = { saved_at: new Date().toISOString(), app:'tax-calculator-pro-dropin' };\n      download('tax_session.json', JSON.stringify(payload, null, 2));\n      el('save_status').textContent = 'Saved as tax_session.json';\n    });\n    document.getElementById('btn-load-file').addEventListener('click', ()=> el('load_file').click());\n    document.getElementById('load_file').addEventListener('change', async (e)=>{\n      const f = e.target.files[0]; if(!f) return; const t = await f.text();\n      try{ const d = JSON.parse(t); applyInputs(d); el('save_status').textContent = 'Loaded file: '+f.name; }catch{ alert('Invalid JSON file'); }\n      e.target.value = '';\n    });\n    document.getElementById('btn-save-local').addEventListener('click', ()=>{ const payload = collectInputs(); localStorage.setItem('tax_session', JSON.stringify(payload)); el('save_status').textContent = 'Saved to browser storage.'; });\n    document.getElementById('btn-load-local').addEventListener('click', ()=>{ const t = localStorage.getItem('tax_session'); if(!t) return alert('No browser save found'); applyInputs(JSON.parse(t)); el('save_status').textContent = 'Loaded from browser storage.'; });\n    document.getElementById('btn-clear-local').addEventListener('click', ()=>{ localStorage.removeItem('tax_session'); el('save_status').textContent = 'Cleared browser save.'; });\n\n    // CSV parser (tiny)\n    function parseCSV(text){\n      const lines = text.split(/\\r?\\n/).filter(Boolean);\n      if(!lines.length) return [];\n      const headers = lines[0].split(',').map(s=>s.trim());\n      return lines.slice(1).map(line=>{\n        const cells = line.split(','); const obj={}; headers.forEach((h,i)=> obj[h]=cells[i]); return obj;\n      });\n    }\n\n    // Initial paint\n    renderConstants(); refreshW2();\n    (function initialKPIs(){ const d=collectInputs(); updateKpis({agi:0,taxableIncome:0,taxAfterCredits:0,refund:0}); })();\n  </script>\n</body>\n</html>\n

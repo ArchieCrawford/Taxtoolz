@@ -1,0 +1,49 @@
+{
+  "downloaded": [
+    {
+      "path": "tax_rules_data\\federal\\IRS_Publication_17_2024.pdf",
+      "url": "https://www.irs.gov/pub/irs-pdf/p17.pdf",
+      "sha256": "33a0cb93a183258bdf6ad6289c6ad599b276146da9e7ee7366c73b73ed7b2807"
+    },
+    {
+      "path": "tax_rules_data\\federal\\IRS_Publication_501_2024.pdf",
+      "url": "https://www.irs.gov/pub/irs-pdf/p501.pdf",
+      "sha256": "e94ffe4312d220792b11a7dfe092f9daf782b797a6591f90b521b2a9aa9eb352"
+    },
+    {
+      "path": "tax_rules_data\\federal\\IRS_Schedule_A_Instructions_2024.pdf",
+      "url": "https://www.irs.gov/pub/irs-prior/i1040sca--2024.pdf",
+      "sha256": "a8d762028c317629e841e4b600a1f6d55b41a9b778bce7e07726205187d3a599"
+    },
+    {
+      "path": "tax_rules_data\\federal\\IRS_Inflation_Adjustments_2025.pdf",
+      "url": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf",
+      "sha256": "4de9db6b6662b5c305a59100a027051628823b42fd5817ea4e383ad4c302af1f"
+    },
+    {
+      "path": "tax_rules_data\\federal\\IRS_Publication_463_2024.html",
+      "url": "https://www.irs.gov/publications/p463",
+      "sha256": "b52dad2a7e8653857153bc11da9747b952973eea5a948adb6fd43594a771b7f8"
+    },
+    {
+      "path": "tax_rules_data\\georgia\\GA_Standard_Deductions_2024.html",
+      "url": "https://dor.georgia.gov/georgia-standard-deductions-increases",
+      "sha256": "b89ca614feea118de9d30db22f30aabcce49a1e17c3bd32cc28ac64a92e626a7"
+    },
+    {
+      "path": "tax_rules_data\\georgia\\GA_Tax_Credits_2024.html",
+      "url": "https://dor.georgia.gov/taxes/tax-credits",
+      "sha256": "142f460fffd8525a48e409a1fed3e49a672f5ad0abd0e51c7d07b7bb16f96cb0"
+    }
+  ],
+  "errors": [
+    {
+      "url": "https://www.novoco.com/public-media/documents/irs-revenue-procedure-2023-34-inflation-adjustments-11082023.pdf",
+      "error": "403 Client Error: Forbidden for url: https://www.novoco.com/public-media/documents/irs-revenue-procedure-2023-34-inflation-adjustments-11082023.pdf"
+    },
+    {
+      "url": "https://dor.georgia.gov/document/form/2024-500-individual-income-tax-return/download",
+      "error": "404 Client Error: Not Found for url: https://dor.georgia.gov/document/form/2024-500-individual-income-tax-return/download"
+    }
+  ]
+}

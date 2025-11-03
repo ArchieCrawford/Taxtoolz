@@ -1,0 +1,5 @@
+tax_year,jurisdiction,filing_status,standard_deduction,additional_age_blind,additional_rule
+2024,federal,single,14600,1950,unmarried/not QSS
+2024,federal,married_filing_separately,14600,1550,per spouse
+2024,federal,married_filing_jointly_or_qss,29200,1550,per spouse
+2024,federal,head_of_household,21900,1950,unmarried/not QSS

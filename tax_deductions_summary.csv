@@ -1,0 +1,8 @@
+category,description,status,limitations,examples
+medical_dental,Medical and dental expenses,available,Only amounts exceeding 7.5% of AGI are deductible,Doctor visits; Prescription medications; Dental care; Vision care; Medical equipment; Health insurance premiums (if not pre-tax)
+state_local_taxes,State and local tax deductions,available,,State income tax; Local income tax; Property taxes; State and local sales tax (if elected instead of income tax)
+mortgage_interest,Home mortgage interest,available,Debt limits apply to mortgages taken after 12/15/2017,Mortgage interest on primary residence; Mortgage interest on second home; Points paid on purchase; Mortgage insurance premiums
+charitable_contributions,Charitable contributions,available,,Cash donations to qualified organizations; Property donations; Out-of-pocket expenses for volunteer work; Mileage for charitable driving
+business_expenses,Unreimbursed business expenses (employees),suspended,"Suspended for employees under Tax Cuts and Jobs Act, still available for self-employed",Business travel; Business meals (50% deductible); Professional development; Home office expenses (self-employed); Business equipment
+casualty_theft,Casualty and theft losses,available,,Damage from federally declared disasters; Theft losses; Vandalism damage
+miscellaneous,Other miscellaneous deductions,mostly_suspended,,

@@ -1,0 +1,85 @@
+{
+  "downloaded": [
+    {
+      "path": "tax_rules_data\\federal\\IRS_Publication_17_2024.pdf",
+      "url": "https://www.irs.gov/pub/irs-pdf/p17.pdf",
+      "sha256": "33a0cb93a183258bdf6ad6289c6ad599b276146da9e7ee7366c73b73ed7b2807"
+    },
+    {
+      "path": "tax_rules_data\\federal\\IRS_Publication_501_2024.pdf",
+      "url": "https://www.irs.gov/pub/irs-pdf/p501.pdf",
+      "sha256": "e94ffe4312d220792b11a7dfe092f9daf782b797a6591f90b521b2a9aa9eb352"
+    },
+    {
+      "path": "tax_rules_data\\federal\\IRS_Schedule_A_Instructions_2024.pdf",
+      "url": "https://www.irs.gov/pub/irs-prior/i1040sca--2024.pdf",
+      "sha256": "a8d762028c317629e841e4b600a1f6d55b41a9b778bce7e07726205187d3a599"
+    },
+    {
+      "path": "tax_rules_data\\federal\\IRS_Inflation_Adjustments_2024.pdf",
+      "url": "https://www.irs.gov/pub/irs-drop/rp-23-34.pdf",
+      "sha256": "544ba41c7ba64f77da521e0d174a7b7394dc72b5c7c73d10adb19952d5aaae57"
+    },
+    {
+      "path": "tax_rules_data\\federal\\IRS_Inflation_Adjustments_2025.pdf",
+      "url": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf",
+      "sha256": "4de9db6b6662b5c305a59100a027051628823b42fd5817ea4e383ad4c302af1f"
+    },
+    {
+      "path": "tax_rules_data\\federal\\IRS_Publication_463_2024.html",
+      "url": "https://www.irs.gov/publications/p463",
+      "sha256": "a1ecd277cdfb04a891bcb616f026cb333a937d6884fa3e0b2d4db5675e7cd268"
+    },
+    {
+      "path": "tax_rules_data\\federal\\IRS_Publication_502_2024.pdf",
+      "url": "https://www.irs.gov/pub/irs-pdf/p502.pdf",
+      "sha256": "a1189e5ef95cebff4131930b163c3e57e52730ea9403865bd4a5315550174fd3"
+    },
+    {
+      "path": "tax_rules_data\\federal\\IRS_Publication_936_2024.pdf",
+      "url": "https://www.irs.gov/pub/irs-pdf/p936.pdf",
+      "sha256": "71ec0e9623c7bb4dc606d91ee87285ab40c8d37233673db31ce4f1af51adb25b"
+    },
+    {
+      "path": "tax_rules_data\\federal\\IRS_Publication_969_2024.html",
+      "url": "https://www.irs.gov/publications/p969",
+      "sha256": "4661d02fe6b0d638cd77b859b2c6246746c04165ff83e111e0c6a657abf4791f"
+    },
+    {
+      "path": "tax_rules_data\\federal\\IRS_Notice_2024_08_Standard_Mileage_Rates.pdf",
+      "url": "https://www.irs.gov/pub/irs-drop/n-24-08.pdf",
+      "sha256": "94545e0c068d2bcb09768975008bdfcc06b4903dbae67236d45439379eefc35d"
+    },
+    {
+      "path": "tax_rules_data\\federal\\IRS_Notice_2023_75_Retirement_COLA_2024.pdf",
+      "url": "https://www.irs.gov/pub/irs-drop/n-23-75.pdf",
+      "sha256": "dbe86eb16e2c19cd1cd61fb33bae82f0c9276edc2ab9c23e82b0c698eab593ad"
+    },
+    {
+      "path": "tax_rules_data\\federal\\IRS_RevProc_2023_23_HSA_2024.pdf",
+      "url": "https://www.irs.gov/pub/irs-drop/rp-23-23.pdf",
+      "sha256": "cdc4574bde94667d68dbf8df8ff9ca97de0352f0c6cbaf4ef356881277442ded"
+    },
+    {
+      "path": "tax_rules_data\\federal\\IRS_Business_Expense_Topics.html",
+      "url": "https://www.irs.gov/forms-pubs/guide-to-business-expense-resources",
+      "sha256": "210c8b6a4ab81944c3c92311e407bec491e5dd66279d135765044f83d0d5423e"
+    },
+    {
+      "path": "tax_rules_data\\georgia\\GA_Standard_Deductions_2024.html",
+      "url": "https://dor.georgia.gov/georgia-standard-deductions-increases",
+      "sha256": "b89ca614feea118de9d30db22f30aabcce49a1e17c3bd32cc28ac64a92e626a7"
+    },
+    {
+      "path": "tax_rules_data\\georgia\\GA_Tax_Credits_2024.html",
+      "url": "https://dor.georgia.gov/taxes/tax-credits",
+      "sha256": "142f460fffd8525a48e409a1fed3e49a672f5ad0abd0e51c7d07b7bb16f96cb0"
+    }
+  ],
+  "errors": [
+    {
+      "url": "https://dor.georgia.gov/document/form/2024-500-individual-income-tax-return/download",
+      "error": "404 Client Error: Not Found for url: https://dor.georgia.gov/document/form/2024-500-individual-income-tax-return/download"
+    }
+  ]
+}
